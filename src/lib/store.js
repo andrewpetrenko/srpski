@@ -73,6 +73,7 @@ export function useStore() {
     setScript: (script) => update((s) => { s.script = script; return s; }),
     setGoal: (goal) => update((s) => { s.goal = goal; return s; }),
     setSound: (v) => update((s) => { s.sound = v; return s; }),
+    setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
     setTheme: (v) => update((s) => { s.theme = v; return s; }),
     freezeStreak: () => update((s) => {
       const o = freezeOffer(s);

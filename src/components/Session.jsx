@@ -15,6 +15,8 @@ import { dayKey } from '../lib/srs.js';
 import { Cevap, Plate } from './Icons.jsx';
 import { todayGoal } from '../lib/game.js';
 import { plural } from './Home.jsx';
+import { canListen } from '../lib/listen.js';
+import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
 const GRADED = new Set(['choice', 'tiles', 'type']);
 
@@ -312,29 +314,46 @@ function ListenDialog({ task, next, setAction }) {
 // ---------- повтори вслух ----------
 
 function Shadow({ task, next, setAction, store }) {
+  const mic = canListen() && store.state.voiceCheck !== false;
+  const [manual, setManual] = useState(!mic);
   const [phase, setPhase] = useState('listen');
   const [n, setN] = useState(0);
+  const sc = useSpeechCheck(task.sr);
   useEffect(() => { const t = setTimeout(() => speak(task.sr), 350); return () => clearTimeout(t); }, [n]); // eslint-disable-line
   useEffect(() => {
+    if (!manual) {
+      if (sc.state === 'done' && sc.result.ok) setAction({ label: 'Дальше', onClick: () => { store.grade(null, true); next(); } });
+      else if (sc.state === 'done' || sc.state === 'error') setAction({
+        label: 'Ещё раз', onClick: sc.start,
+        secondary: { label: 'Пропустить', onClick: () => { store.grade(null, true); next(); } },
+      });
+      else setAction({
+        label: sc.state === 'rec' ? 'Готово' : 'Сказать', onClick: sc.state === 'rec' ? sc.stop : sc.start,
+        secondary: { label: 'Без микрофона', onClick: () => { sc.reset(); setManual(true); } },
+      });
+      return;
+    }
     if (phase === 'listen') setAction({ label: 'Я повторил(а) вслух', onClick: () => setPhase('rate') });
     else setAction({
       label: 'Получилось похоже', onClick: () => { store.grade(null, true); next(); },
       secondary: { label: 'Ещё раз', icon: <RotateCcw size={17} />, onClick: () => { setPhase('listen'); setN((x) => x + 1); } },
     });
-  }, [phase]); // eslint-disable-line
+  }, [phase, manual, sc.state]); // eslint-disable-line
+  useEffect(() => { if (sc.state === 'done' && sc.result.ok) sfx.correct?.(); }, [sc.state]); // eslint-disable-line
   return (
     <div>
-      <MascotSays sr="Понови наглас!" ru="Послушай и повтори вслух — с той же интонацией. Можно медленно." size={64} className="mb-3 group-data-[compact]:hidden" />
+      <MascotSays sr="Понови наглас!" ru={manual ? 'Послушай и повтори вслух — с той же интонацией. Можно медленно.' : 'Послушай, нажми на микрофон и повтори фразу.'} size={64} className="mb-3 group-data-[compact]:hidden" />
       <p className="hidden group-data-[compact]:block text-[18px] font-black mb-3">Повтори вслух <span className="text-muted font-bold text-[14px]">— с той же интонацией</span></p>
       <div className="bg-card rounded-3xl chunk p-6 group-data-[compact]:p-4 text-center">
         <Sr text={task.sr} latin={task.forceLatin} className="block text-[26px] group-data-[compact]:text-[21px] font-black leading-snug" />
         <p className="text-[16px] text-muted font-bold mt-2 group-data-[compact]:mt-1 group-data-[compact]:text-[15px]">{task.ru}</p>
         <div className="flex justify-center gap-2 mt-5 group-data-[compact]:mt-3">
-          <button onClick={() => speak(task.sr)} className="btn3d h-12 px-5 rounded-2xl bg-accent text-white font-extrabold inline-flex items-center gap-2 [--sh:#1E4FA8]"><Volume2 size={19} strokeWidth={2.6} /> Ещё раз</button>
+          <button onClick={() => speak(task.sr)} className={cx('h-12 px-5 rounded-2xl font-extrabold inline-flex items-center gap-2', manual ? 'btn3d bg-accent text-white [--sh:#1E4FA8]' : 'chunk chunk-press bg-card')}><Volume2 size={19} strokeWidth={2.6} /> Ещё раз</button>
           <button onClick={() => speak(task.sr, 0.6)} className="h-12 px-4 rounded-2xl chunk chunk-press bg-card font-extrabold inline-flex items-center gap-1.5"><Turtle size={18} strokeWidth={2.4} /> Медленно</button>
         </div>
       </div>
-      {phase === 'rate' && (
+      {!manual && <SpeechPanel sc={sc} forceLatin={task.forceLatin} />}
+      {manual && phase === 'rate' && (
         <p className="mt-4 group-data-[compact]:mt-2 group-data-[compact]:text-[14px] group-data-[tiny]:hidden text-center text-[15px] font-bold text-muted anim-pop">Сравни с образцом: совпали ли ударение и мелодия фразы?</p>
       )}
     </div>

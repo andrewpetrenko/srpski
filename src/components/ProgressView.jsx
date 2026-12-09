@@ -13,6 +13,8 @@ import { dayKey, streakOf, freezeOffer, strength } from '../lib/srs.js';
 import { UNIT_ICON, plural } from './Home.jsx';
 import { LevelLadder } from './Levels.jsx';
 import { levelState } from '../lib/levels.js';
+import { canListen } from '../lib/listen.js';
+import { MicTest } from './SpeechCheck.jsx';
 import Backup from './Backup.jsx';
 import { Cevap, Plate } from './Icons.jsx';
 import Mascot from './Mascot.jsx';
@@ -90,6 +92,17 @@ export default function ProgressView({ store, course, lessons, ResetButton, open
           <Segmented value={st.theme || 'system'} onChange={store.setTheme} className="w-full [&_button]:flex-1"
             options={[{ value: 'system', label: 'Авто' }, { value: 'light', label: 'Светлая' }, { value: 'dark', label: 'Тёмная' }]} />
         </div>
+        {canListen() && (
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setSheet('mic')} className="text-left min-w-0">
+              <p className="font-bold text-[15.5px]">Проверка произношения</p>
+              <p className="text-[13px] text-accent-ink font-semibold">Проверить микрофон</p>
+            </button>
+            <button role="switch" aria-checked={st.voiceCheck !== false} aria-label="Проверка произношения" onClick={() => store.setVoiceCheck(st.voiceCheck === false)} className={cx('w-14 h-8 rounded-full p-1 transition-colors shrink-0', st.voiceCheck !== false ? 'bg-ok' : 'bg-ink/15')}>
+              <span className={cx('block w-6 h-6 rounded-full bg-white shadow transition-transform', st.voiceCheck !== false && 'translate-x-6')} />
+            </button>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <p className="font-bold text-[15.5px]">Звуки</p>
           <button role="switch" aria-checked={st.sound} aria-label="Звуки" onClick={() => store.setSound(!st.sound)} className={cx('w-14 h-8 rounded-full p-1 transition-colors', st.sound ? 'bg-ok' : 'bg-ink/15')}>
@@ -182,6 +195,7 @@ export default function ProgressView({ store, course, lessons, ResetButton, open
         </div>
       </div>
       </Sheet>}
+      {sheet === 'mic' && <Sheet title="Проверка микрофона" onClose={close}><MicTest /></Sheet>}
       {sheet === 'backup' && <Sheet title="Резервная копия" onClose={close}><Backup store={store} bare /></Sheet>}
     </div>
   );
