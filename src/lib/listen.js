@@ -54,7 +54,7 @@ const near = (a, b) => {
  * Сравнить фразу с услышанным. Возвращает { ok, score, words: [{text, word, hit}] , heard }
  * words — сегменты фразы для подсветки (как в проверке письменных ответов).
  */
-export function compareSpeech(target, alternatives) {
+export function compareSpeech(target, alternatives, pass = 0.7) {
   const segs = segments(target);
   const tw = segs.filter((s) => s.word >= 0);
   let best = null;
@@ -72,7 +72,7 @@ export function compareSpeech(target, alternatives) {
   if (!best) return { ok: false, score: 0, words: segs.map((s) => ({ ...s, hit: false })), heard: '' };
   let k = 0;
   const words = segs.map((s) => (s.word >= 0 ? { ...s, hit: best.hits[k++] } : s));
-  return { ok: best.score >= 0.7, score: best.score, words, heard: best.heard };
+  return { ok: best.score >= pass, score: best.score, words, heard: best.heard };
 }
 
 export const LISTEN_ERRORS = {

@@ -74,6 +74,16 @@ export function useStore() {
     setGoal: (goal) => update((s) => { s.goal = goal; return s; }),
     setSound: (v) => update((s) => { s.sound = v; return s; }),
     setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
+    setPlacementAsked: () => update((s) => { s.placementAsked = true; return s; }),
+    /** Тест на уровень: засчитать юниты уровня и поставить слова в повторение на среднюю ступень */
+    placeLevel: (levelId, unitIds, wordKeys, acc) => update((s) => {
+      const now = Date.now();
+      for (const id of unitIds) if (!s.units[id]?.done) s.units[id] = { best: acc, last: acc, runs: 1, done: true, placed: true };
+      wordKeys.forEach((k, i) => { if (!s.srs[k]) s.srs[k] = { box: 2, due: now + (1 + (i % 6)) * 864e5, n: 1, ok: 1, bad: 0 }; });
+      s.placement = { level: levelId, date: now };
+      s.placementAsked = true;
+      return s;
+    }),
     setTheme: (v) => update((s) => { s.theme = v; return s; }),
     freezeStreak: () => update((s) => {
       const o = freezeOffer(s);

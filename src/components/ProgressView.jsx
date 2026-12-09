@@ -28,7 +28,7 @@ const LEVELS = [
   { k: 'new', label: 'Новые', cls: 'bg-ink/[.08]' },
 ];
 
-export default function ProgressView({ store, course, lessons, ResetButton, openProfile, startUnit, catalog = [], openModal }) {
+export default function ProgressView({ startPlacement, store, course, lessons, ResetButton, openProfile, startUnit, catalog = [], openModal }) {
   const st = store.state;
   const ws = wordStats(lessons, st);
   const totalWords = Object.values(ws).reduce((a, b) => a + b, 0);
@@ -74,6 +74,7 @@ export default function ProgressView({ store, course, lessons, ResetButton, open
 
       <Card className="mb-3 divide-y-[1.5px] divide-line/70 overflow-hidden">
         <Row icon={<GraduationCap size={19} />} title="Уровень языка" value={`${ls.current ? ls.current.id : 'старт'}${ls.target ? ` → ${ls.target.id}` : ''}`} onClick={() => setSheet('level')} />
+        <Row icon={<Target size={19} />} title="Тест на уровень" value={st.placement ? st.placement.level : 'пройти'} onClick={startPlacement} />
         <Row icon={<ListChecks size={19} />} title="Умения" value={`${skillsGot} из ${skillsTotal}`} onClick={() => setSheet('skills')} />
         <Row icon={<Award size={19} />} title="Значки" value={`${gotN} из ${ACHIEVEMENTS.length}`} onClick={() => setSheet('badges')} />
         <Row icon={<Library size={19} />} title="Словарь и уроки" value={`${totalWords} слов`} onClick={() => setSheet('vocab')} />

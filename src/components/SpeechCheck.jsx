@@ -6,7 +6,7 @@ import { toLatin } from '../lib/translit.js';
 import { useScript } from './ui.jsx';
 
 /** Состояние проверки произношения: idle → rec → done | error */
-export function useSpeechCheck(target) {
+export function useSpeechCheck(target, pass = 0.7) {
   const [state, setState] = useState('idle');
   const [partial, setPartial] = useState('');
   const [result, setResult] = useState(null);
@@ -18,7 +18,7 @@ export function useSpeechCheck(target) {
     setState('rec'); setPartial(''); setResult(null); setError(null);
     stopRef.current = listen({
       onPartial: setPartial,
-      onDone: (alts) => { const r = compareSpeech(target, alts); setResult(r); setState('done'); },
+      onDone: (alts) => { const r = compareSpeech(target, alts, pass); setResult(r); setState('done'); },
       onError: (code) => { setError(code); setState('error'); },
     });
   };
@@ -28,7 +28,7 @@ export function useSpeechCheck(target) {
 }
 
 /** Кнопка микрофона и результат: какие слова распознаны */
-export function SpeechPanel({ sc, forceLatin, compact }) {
+export function SpeechPanel({ sc, forceLatin, compact, idleText }) {
   const script = useScript();
   const show = (t) => (forceLatin || script === 'lat' ? toLatin(t) : t);
   return (
@@ -40,7 +40,7 @@ export function SpeechPanel({ sc, forceLatin, compact }) {
         <Mic size={compact ? 28 : 34} strokeWidth={2.4} className="relative" />
       </button>
       <p className="mt-2 text-[13.5px] font-bold text-muted min-h-[20px]">
-        {sc.state === 'idle' && 'Нажми и скажи фразу'}
+        {sc.state === 'idle' && (idleText || 'Нажми и скажи фразу')}
         {sc.state === 'rec' && (sc.partial ? show(sc.partial) : 'Слушаю…')}
         {sc.state === 'error' && <span className="text-err-ink">{LISTEN_ERRORS[sc.error] || LISTEN_ERRORS.error}</span>}
         {sc.state === 'done' && (sc.result.ok ? <span className="text-ok-ink">Похоже! Нажми ещё раз, чтобы повторить</span> : 'Нажми, чтобы попробовать ещё раз')}

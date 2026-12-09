@@ -11,7 +11,10 @@ import Mascot from './components/Mascot.jsx';
 import ProfileModal from './components/Profile.jsx';
 import { useStore } from './lib/store.js';
 import { voiceStatus } from './lib/speech.js';
-import { buildUnits, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord } from './lib/course.js';
+import { buildUnits, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
+import { LEVELS } from './lib/levels.js';
+import { canListen } from './lib/listen.js';
+import { WelcomeSheet, PlacementResult } from './components/Placement.jsx';
 import { ScriptCtx, Segmented, Sr, cx } from './components/ui.jsx';
 import Home from './components/Home.jsx';
 import ReviewHub from './components/ReviewHub.jsx';
@@ -112,13 +115,41 @@ export default function App() {
     const s0 = stOverride || st;
     if (unit.type === 'about' && !s0.profile) { setPendingUnit(unit); setModal('profile'); return; }
     const lesson = lessons.find((l) => l.id === unit.lessonId);
-    const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(), lessons });
+    const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(), lessons, mic: canListen() && s0.voiceCheck !== false });
     const i = course.flat.findIndex((u) => u.id === unit.id);
     setSession({ id: Date.now(), unit, title: unit.title, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
   }, [lessons, st, course]);
   useEffect(() => { // профиль заполнен — запускаем отложенное занятие «О себе»
     if (pendingUnit && st.profile && modal !== 'profile') { const u = pendingUnit; setPendingUnit(null); startUnit(u); }
   }, [st.profile, modal]); // eslint-disable-line
+
+  // Тест на уровень: блоки по районам, от первого несданного
+  const [placement, setPlacement] = useState(null); // { li, passed: [{id, acc}], last: {li, acc, pass}, view }
+  const availCount = LEVELS.filter((lv) => lessons.some((l) => l.number === lv.to)).length;
+  const levelLessons = (lv) => lessons.filter((l) => l.number >= lv.from && l.number <= lv.to);
+  const startPlacement = (li, keep) => {
+    const lv = LEVELS[li];
+    const tasks = buildPlacement(levelLessons(lv), { voice: hasVoice() });
+    setPlacement((p) => ({ passed: keep && p ? p.passed : [], li, view: null }));
+    setSession({ id: Date.now(), unit: null, title: `Тест на уровень · ${lv.id}`, tasks, placement: li });
+  };
+  const startPlacementAuto = () => {
+    const li = LEVELS.slice(0, availCount).findIndex((lv) => !st.units[`l${lv.to}:check`]?.done);
+    startPlacement(li < 0 ? 0 : li);
+  };
+  const onPlacementDone = (acc) => {
+    const li = session.placement;
+    const lv = LEVELS[li];
+    const pass = acc >= 0.75;
+    if (pass) {
+      const ls = levelLessons(lv);
+      const unitIds = course.flat.filter((u) => ls.some((l) => l.id === u.lessonId)).map((u) => u.id);
+      const wordKeys = ls.flatMap((l) => l.vocab.filter((w) => w.id).map((w) => keyWord(l, w)));
+      store.placeLevel(lv.id, unitIds, wordKeys, acc);
+    } else store.setPlacementAsked();
+    setSession(null);
+    setPlacement((p) => ({ ...p, view: 'result', last: { li, acc, pass }, passed: pass ? [...(p?.passed || []), { id: lv.id, acc }] : (p?.passed || []) }));
+  };
 
   // «Мой блокнот»: свои слова живут как виртуальный урок 'my'
   const dict = useMemo(() => buildDict(lessons), [lessons]);
@@ -173,13 +204,13 @@ export default function App() {
 
         <main className="max-w-3xl mx-auto px-4 pt-6">
           {route.tab === 'learn' && (
-            <Home store={store} course={course} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))}
+            <Home key={st.placement?.date || 0} store={store} course={course} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))}
               startUnit={startUnit} startReview={startReview} dueCount={due.length}
               openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
           )}
           {route.tab === 'review' && <ReviewHub store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
           {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={lessons} startLessonWords={startLessonWords} />}
-          {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} />}
+          {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
           {route.tab === 'place' && refLesson && <Place lesson={refLesson} course={course} store={store} startUnit={startUnit} go={go} />}
         </main>
@@ -208,6 +239,7 @@ export default function App() {
           lessonId={session.unit?.lessonId}
           store={store}
           onClose={() => setSession(null)}
+          onFinished={session.placement !== undefined ? onPlacementDone : undefined}
           onRetry={() => startUnit(session.unit)}
           onNextUnit={() => startUnit(session.nextUnit)}
         />
@@ -228,7 +260,15 @@ export default function App() {
           </div>
         </div>
       )}
-      {!st.tourDone && route.tab === 'learn' && !session && !modal && <Tour onDone={store.finishTour} />}
+      {!st.placementAsked && !course.anyDone && !session && !placement && route.tab === 'learn' && (
+        <WelcomeSheet onScratch={store.setPlacementAsked} onTest={() => { store.setPlacementAsked(); startPlacement(0); }} />
+      )}
+      {placement?.view === 'result' && (
+        <PlacementResult p={placement} availCount={availCount}
+          onContinue={() => startPlacement(placement.last.li + 1, true)}
+          onClose={() => { setPlacement(null); go('learn'); }} />
+      )}
+      {!st.tourDone && (st.placementAsked || course.anyDone) && !placement && route.tab === 'learn' && !session && !modal && <Tour onDone={store.finishTour} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} store={store} />}
       {modal === 'format' && <FormatModal onClose={() => setModal(null)} />}
       {modal === 'profile' && <ProfileModal store={store} onClose={() => { setModal(null); setPendingUnit(null); }} onSaved={() => setModal(null)} />}

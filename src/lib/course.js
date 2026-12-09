@@ -238,6 +238,12 @@ export function buildSession(unit, lesson, st, opts = {}) {
     if (voice) sample(lines.filter((l) => { const n = wordsOf(l.sr).length; return n >= 2 && n <= 8 && !l.sr.includes('[['); }), 2)
       .forEach((l) => tasks.push({ type: 'shadow', lessonId: lesson.id, sr: l.sr, ru: l.ru, forceLatin: d.forceLatin }));
     short.forEach((l) => { const t = tilesTask(lesson, keyLine(lesson, d, l.i), l.ru, l.sr, [l.sr], dialogWords); if (t) tasks.push({ ...t, ask: 'Соберите реплику', forceLatin: d.forceLatin }); });
+    // ответить голосом на реплику собеседника
+    if (opts.mic) {
+      const pairs = d.lines.map((l, i) => ({ q: l, a: d.lines[i + 1] }))
+        .filter(({ q, a }) => a && q.s && a.s && q.s !== a.s && !q.sr.includes('[[') && !a.sr.includes('[[') && (() => { const n = wordsOf(a.sr).length; return n >= 2 && n <= 9; })());
+      sample(pairs, 2).forEach(({ q, a }) => tasks.push({ type: 'voiceReply', lessonId: lesson.id, prompt: { sr: q.sr, ru: q.ru, s: q.s }, reply: { sr: a.sr, ru: a.ru, s: a.s }, forceLatin: d.forceLatin }));
+    }
   }
 
   if (unit.type === 'grammar') {
@@ -291,6 +297,21 @@ export function buildSession(unit, lesson, st, opts = {}) {
   }
 
   return tasks.filter(Boolean);
+}
+
+// ---------- тест на уровень ----------
+
+/** Блок теста на уровень: ~10 быстрых заданий по урокам уровня (выбор, сборка, на слух) */
+export function buildPlacement(ls, opts = {}) {
+  const tasks = [];
+  const words = ls.flatMap((l) => l.vocab.filter((w) => w.id && !w.sr.includes(' / ') && w.sr.length <= 18).map((w) => ({ l, w })));
+  sample(words, 4).forEach(({ l, w }, i) => tasks.push(wordChoice(l, w, i % 2 ? 'ru' : 'sr')));
+  const fills = ls.flatMap((l) => l.practice.filter((p) => p.kind === 'fill').flatMap((p) => p.items.map((it) => ({ l, p, it }))));
+  sample(fills, 3).forEach(({ l, p, it }) => tasks.push({ ...itemTask(l, p, it, 'choice'), instruction: p.instruction }));
+  const tr = ls.flatMap((l) => l.practice.filter((p) => p.kind === 'translate').flatMap((p) => p.items.map((it) => ({ l, p, it }))));
+  sample(tr, 2).forEach(({ l, p, it }) => tasks.push(itemTask(l, p, it, 'tiles')));
+  if (opts.voice) sample(words, 1).forEach(({ l, w }) => tasks.push(wordListen(l, w)));
+  return shuffle(tasks.filter(Boolean)).map((t) => ({ ...t, placement: true }));
 }
 
 // ---------- повторение ----------

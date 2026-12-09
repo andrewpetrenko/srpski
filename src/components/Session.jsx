@@ -41,7 +41,7 @@ const PRAISE = ['Верно!', 'Отлично!', 'Браво!', 'Супер!', 
  * Занятие: задания по одному, мгновенная обратная связь,
  * ошибки возвращаются в конец очереди (освоение до верного ответа).
  */
-export default function Session({ title, tasks, unitId, store, onClose, nextUnit, onNextUnit, onRetry, goals, lessonId }) {
+export default function Session({ title, tasks, unitId, store, onClose, nextUnit, onNextUnit, onRetry, goals, lessonId, onFinished }) {
   const [queue, setQueue] = useState(tasks);
   const [idx, setIdx] = useState(0);
   const [fb, setFb] = useState(null);       // { ok, status, body, speak }
@@ -68,6 +68,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
     if (finished) {
       const acc = stats.graded ? stats.correct / stats.graded : 1;
       store.finishSession(unitId, acc);
+      onFinished?.(acc, stats);
     }
   }, [finished]); // eslint-disable-line
 
@@ -85,7 +86,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
         mistakes: ok ? s.mistakes : [...s.mistakes, { task: t, correct: info.correctText }],
       }));
     }
-    if (!ok && !t.retry) setQueue((q) => [...q, { ...t, retry: true }]);
+    if (!ok && !t.retry && !t.placement) setQueue((q) => [...q, { ...t, retry: true }]);
     if (ok) sfx.correct(); else sfx.wrong();
     const nextCombo = ok ? combo + 1 : 0;
     setCombo(nextCombo);
@@ -140,7 +141,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
       {/* тело */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-xl mx-auto px-4 pt-5 pb-5 group-data-[compact]:pt-3 group-data-[compact]:pb-3 group-data-[tiny]:pt-1 group-data-[tiny]:pb-2">
-          {finished ? (
+          {finished && onFinished ? null : finished ? (
             <Summary
               stats={stats} total={firstAttemptTotal} start={start.current} store={store}
               onClose={onClose} nextUnit={nextUnit} onNextUnit={onNextUnit} onRetry={onRetry} unitId={unitId} goals={goals} lessonId={lessonId}
@@ -187,6 +188,7 @@ function TaskView(props) {
     case 'dialog': return <DialogRead {...props} />;
     case 'listen': return <ListenDialog {...props} />;
     case 'shadow': return <Shadow {...props} />;
+    case 'voiceReply': return <VoiceReply {...props} />;
     case 'choice': return <Choice {...props} />;
     case 'match': return <Match {...props} />;
     case 'tiles': return <Tiles {...props} />;
@@ -356,6 +358,50 @@ function Shadow({ task, next, setAction, store }) {
       {manual && phase === 'rate' && (
         <p className="mt-4 group-data-[compact]:mt-2 group-data-[compact]:text-[14px] group-data-[tiny]:hidden text-center text-[15px] font-bold text-muted anim-pop">Сравни с образцом: совпали ли ударение и мелодия фразы?</p>
       )}
+    </div>
+  );
+}
+
+function VoiceReply({ task, next, setAction, store }) {
+  const [manual, setManual] = useState(false);
+  const [shown, setShown] = useState(false);
+  const sc = useSpeechCheck(task.reply.sr, 0.6);
+  useEffect(() => { const t = setTimeout(() => speak(task.prompt.sr), 350); return () => clearTimeout(t); }, []); // eslint-disable-line
+  const done = () => { store.grade(null, true); next(); };
+  useEffect(() => {
+    if (manual) { setAction({ label: 'Дальше', onClick: done }); return; }
+    if (sc.state === 'done' && sc.result.ok) setAction({ label: 'Дальше', onClick: done });
+    else if (sc.state === 'done' || sc.state === 'error') setAction({ label: 'Ещё раз', onClick: sc.start, secondary: { label: 'Пропустить', onClick: done } });
+    else setAction({
+      label: sc.state === 'rec' ? 'Готово' : 'Ответить', onClick: sc.state === 'rec' ? sc.stop : sc.start,
+      secondary: { label: 'Без микрофона', onClick: () => { sc.reset(); setManual(true); setShown(true); } },
+    });
+  }, [manual, sc.state]); // eslint-disable-line
+  useEffect(() => { if (sc.state === 'done' && sc.result.ok) sfx.correct?.(); }, [sc.state]); // eslint-disable-line
+  const reveal = shown || sc.state === 'done';
+  return (
+    <div>
+      <p className="text-[20px] group-data-[compact]:text-[18px] font-black mb-3">Ответь голосом</p>
+      <div className="flex gap-2 items-start">
+        <span className="shrink-0 w-9 h-9 rounded-full bg-violet-soft text-violet-ink font-black flex items-center justify-center text-[14px]">{(task.prompt.s || '?')[0]}</span>
+        <div className="bg-card rounded-2xl rounded-tl-md chunk px-4 py-3 flex-1 min-w-0">
+          <p className="text-[12px] font-bold text-muted">{task.prompt.s}</p>
+          <p className="text-[18px] font-black leading-snug"><Sr text={task.prompt.sr} latin={task.forceLatin} /> <button onClick={() => speak(task.prompt.sr)} aria-label="Прослушать" className="inline-flex align-middle text-accent-ink"><Volume2 size={18} /></button></p>
+          <p className="text-[14px] text-muted font-semibold">{task.prompt.ru}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2 items-start justify-end">
+        <div className="bg-accent-soft rounded-2xl rounded-tr-md px-4 py-3 max-w-[85%]">
+          <p className="text-[12px] font-bold text-accent-ink">Ты{task.reply.s ? ` (${task.reply.s})` : ''}: скажи по-сербски</p>
+          <p className="text-[16px] font-bold leading-snug">«{task.reply.ru}»</p>
+          {reveal ? (
+            <p data-reply className="text-[16px] font-black mt-1 text-accent-ink"><Sr text={task.reply.sr} latin={task.forceLatin} /> <button onClick={() => speak(task.reply.sr)} aria-label="Прослушать ответ" className="inline-flex align-middle"><Volume2 size={17} /></button></p>
+          ) : (
+            <button onClick={() => setShown(true)} className="mt-1 text-[13px] font-bold text-accent-ink underline underline-offset-2">Подсказка</button>
+          )}
+        </div>
+      </div>
+      {!manual && <SpeechPanel sc={sc} forceLatin={task.forceLatin} idleText="Нажми на микрофон и ответь" />}
     </div>
   );
 }
