@@ -36,27 +36,29 @@ export const UNIT_META = {
 
 // ---------- путь урока ----------
 
-export function buildUnits(lesson, allLessons = []) {
-  const words = [];
-  let group = null;
+export const WORDS_PER_STEP = 6;
+
+/** Разбивка слов урока на шаги: группа → части по size слов. Нужна и для переноса прогресса со старой разбивки (по 9) */
+export function wordSplit(lesson, size = WORDS_PER_STEP) {
+  const groups = [];
+  let g = null;
   for (const w of lesson.vocab) {
-    if (w.group) { group = { title: w.group, words: [] }; words.push(group); continue; }
-    if (!group) { group = { title: 'Слова', words: [] }; words.push(group); }
-    group.words.push(w);
+    if (w.group) { g = { title: w.group, words: [] }; groups.push(g); continue; }
+    if (!g) { g = { title: 'Слова', words: [] }; groups.push(g); }
+    g.words.push(w);
   }
-  const W = [];
-  words.forEach((g, gi) => {
-    const parts = Math.ceil(g.words.length / 9);
-    const size = Math.ceil(g.words.length / parts);
-    for (let p = 0; p < parts; p++) {
-      const ws = g.words.slice(p * size, (p + 1) * size);
-      W.push({
-        id: `${lesson.id}:w:${gi}:${p}`, type: 'words', lessonId: lesson.id,
-        title: g.title + (parts > 1 ? ` · ${p + 1}` : ''),
-        sub: `${ws.length} новых слов`, words: ws.map((w) => w.id),
-      });
-    }
+  return groups.map((gr, gi) => {
+    const parts = Math.ceil(gr.words.length / size);
+    const sz = Math.ceil(gr.words.length / parts);
+    return Array.from({ length: parts }, (_, p) => ({ id: `${lesson.id}:w:${gi}:${p}`, title: gr.title + (parts > 1 ? ` · ${p + 1}` : ''), words: gr.words.slice(p * sz, (p + 1) * sz) }));
   });
+}
+
+export function buildUnits(lesson, allLessons = []) {
+  const W = wordSplit(lesson).flat().map((x) => ({
+    id: x.id, type: 'words', lessonId: lesson.id, title: x.title,
+    sub: `${x.words.length} новых слов`, words: x.words.map((w) => w.id),
+  }));
   const D = lesson.dialogs.map((d) => ({
     id: `${lesson.id}:d:${d.id}`, type: 'dialog', lessonId: lesson.id, dialogId: d.id,
     title: d.title, titleSr: true, sub: d.titleRu,
@@ -188,17 +190,15 @@ export function buildSession(unit, lesson, st, opts = {}) {
 
   if (unit.type === 'words') {
     const ws = unit.words.map((id) => lesson.vocab.find((w) => w.id === id)).filter(Boolean);
-    for (let b = 0; b < ws.length; b += 4) {
-      const batch = ws.slice(b, b + 4);
-      batch.forEach((w) => { if (!seen[keyWord(lesson, w)]) tasks.push({ type: 'intro', key: keyWord(lesson, w), lessonId: lesson.id, word: w }); });
-      shuffle(batch).forEach((w) => tasks.push(wordChoice(lesson, w, 'sr')));
-      if (batch.length >= 3) tasks.push({ type: 'match', lessonId: lesson.id, pairs: batch.map((w) => ({ id: w.id, sr: w.sr, ru: w.ru })) });
-      const exw = batch.find((w) => w.ex);
-      if (voice && exw) tasks.push({ type: 'shadow', lessonId: lesson.id, sr: exw.ex.sr, ru: exw.ex.ru });
-    }
-    sample(ws, Math.min(5, ws.length)).forEach((w) => tasks.push(wordChoice(lesson, w, 'ru')));
-    if (voice) sample(ws, 2).forEach((w) => tasks.push(wordListen(lesson, w)));
-    ws.filter((w) => w.sr.length <= 14).sort(() => Math.random() - 0.5).slice(0, 4).forEach((w) => tasks.push(wordType(lesson, w)));
+    // ≈12 заданий + карточки новых слов: шаг на 4–5 минут
+    ws.forEach((w) => { if (!seen[keyWord(lesson, w)]) tasks.push({ type: 'intro', key: keyWord(lesson, w), lessonId: lesson.id, word: w }); });
+    shuffle(ws).forEach((w) => tasks.push(wordChoice(lesson, w, 'sr')));
+    if (ws.length >= 3) tasks.push({ type: 'match', lessonId: lesson.id, pairs: ws.map((w) => ({ id: w.id, sr: w.sr, ru: w.ru })) });
+    const exw = sample(ws.filter((w) => w.ex), 1)[0];
+    if (voice && exw) tasks.push({ type: 'shadow', lessonId: lesson.id, sr: exw.ex.sr, ru: exw.ex.ru });
+    sample(ws, Math.min(2, ws.length)).forEach((w) => tasks.push(wordChoice(lesson, w, 'ru')));
+    if (voice) sample(ws, 1).forEach((w) => tasks.push(wordListen(lesson, w)));
+    ws.filter((w) => w.sr.length <= 14).sort(() => Math.random() - 0.5).slice(0, 2).forEach((w) => tasks.push(wordType(lesson, w)));
   }
 
   if (unit.type === 'dialog') {
@@ -221,7 +221,7 @@ export function buildSession(unit, lesson, st, opts = {}) {
     const dialogWords = lines.flatMap((l) => wordsOf(l.sr)).filter((w) => w.length >= 3 && !/\[/.test(w));
     const vocabSet = new Set(lesson.vocab.filter((w) => w.id).flatMap((w) => wordsOf(w.sr).map(normalize)));
     // пропуски в репликах
-    const clozeLines = sample(lines.filter((l) => wordsOf(l.sr).length >= 3 && !l.sr.includes('[[')), 4);
+    const clozeLines = sample(lines.filter((l) => wordsOf(l.sr).length >= 3 && !l.sr.includes('[[')), 3);
     for (const l of clozeLines) {
       const ws = wordsOf(l.sr);
       const cands = ws.map((w, i) => ({ w, i })).filter((x) => x.w.length >= 3 && x.i > 0);
@@ -235,7 +235,7 @@ export function buildSession(unit, lesson, st, opts = {}) {
     }
     // собрать реплику по переводу
     const short = sample(lines.filter((l) => { const n = wordsOf(l.sr).length; return n >= 3 && n <= 7 && !l.sr.includes('[['); }), 2);
-    if (voice) sample(lines.filter((l) => { const n = wordsOf(l.sr).length; return n >= 2 && n <= 8 && !l.sr.includes('[['); }), 2)
+    if (voice) sample(lines.filter((l) => { const n = wordsOf(l.sr).length; return n >= 2 && n <= 8 && !l.sr.includes('[['); }), opts.mic ? 1 : 2)
       .forEach((l) => tasks.push({ type: 'shadow', lessonId: lesson.id, sr: l.sr, ru: l.ru, forceLatin: d.forceLatin }));
     short.forEach((l) => { const t = tilesTask(lesson, keyLine(lesson, d, l.i), l.ru, l.sr, [l.sr], dialogWords); if (t) tasks.push({ ...t, ask: 'Соберите реплику', forceLatin: d.forceLatin }); });
     // ответить голосом на реплику собеседника
@@ -277,7 +277,7 @@ export function buildSession(unit, lesson, st, opts = {}) {
       text: 'Эти фразы — про тебя. Выучи их как готовые блоки: они понадобятся при каждом новом знакомстве. Конструкция {Живим у…} — из будущих уроков, пока просто запомни её целиком.',
       examples: sents,
     } });
-    sents.forEach((x) => { if (voice) tasks.push({ type: 'shadow', lessonId: lesson.id, sr: x.sr, ru: x.ru }); });
+    sample(sents, 3).forEach((x) => { if (voice) tasks.push({ type: 'shadow', lessonId: lesson.id, sr: x.sr, ru: x.ru }); });
     shuffle(sents).forEach((x) => { const t = tilesTask(lesson, null, x.ru, x.sr, [x.sr], [...ENCL, 'Србија', 'живим', 'зовем', 'руски', 'српски']); if (t) tasks.push({ ...t, ask: 'Собери фразу о себе' }); });
     sample(sents, 3).forEach((x) => tasks.push({ type: 'type', key: null, lessonId: lesson.id, kind: 'translate', item: { id: 'about', ru: x.ru, answers: [x.sr] } }));
   }
@@ -285,7 +285,7 @@ export function buildSession(unit, lesson, st, opts = {}) {
   if (unit.type === 'check') {
     const ls = opts.lessons.filter((l) => unit.lessons.includes(l.id));
     const words = ls.flatMap((l) => l.vocab.filter((w) => w.id && w.sr.length <= 16).map((w) => ({ l, w })));
-    const big = unit.exam ? 1.4 : 1; // экзамен на уровень чуть длиннее обычной контрольной
+    const big = unit.exam ? 1.2 : 1; // экзамен на уровень чуть длиннее обычной контрольной
     sample(words, Math.round(6 * big)).forEach(({ l, w }) => tasks.push(wordType(l, w)));
     if (voice) sample(words, 3).forEach(({ l, w }) => tasks.push(wordListen(l, w)));
     const gram = ls.flatMap((l) => l.practice.filter((p) => ['fill', 'transform', 'error'].includes(p.kind)).flatMap((p) => p.items.map((it) => ({ l, p, it }))));

@@ -41,6 +41,8 @@ const PRAISE = ['Верно!', 'Отлично!', 'Браво!', 'Супер!', 
  * Занятие: задания по одному, мгновенная обратная связь,
  * ошибки возвращаются в конец очереди (освоение до верного ответа).
  */
+const MAX_RETRY = 4; // повторов в конце шага не больше, чтобы шаг не раздувался
+
 export default function Session({ title, tasks, unitId, store, onClose, nextUnit, onNextUnit, onRetry, goals, lessonId, onFinished }) {
   const [queue, setQueue] = useState(tasks);
   const [idx, setIdx] = useState(0);
@@ -86,7 +88,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
         mistakes: ok ? s.mistakes : [...s.mistakes, { task: t, correct: info.correctText }],
       }));
     }
-    if (!ok && !t.retry && !t.placement) setQueue((q) => [...q, { ...t, retry: true }]);
+    if (!ok && !t.retry && !t.placement) setQueue((q) => (q.filter((x) => x.retry).length < MAX_RETRY ? [...q, { ...t, retry: true }] : q));
     if (ok) sfx.correct(); else sfx.wrong();
     const nextCombo = ok ? combo + 1 : 0;
     setCombo(nextCombo);

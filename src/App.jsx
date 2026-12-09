@@ -11,7 +11,7 @@ import Mascot from './components/Mascot.jsx';
 import ProfileModal from './components/Profile.jsx';
 import { useStore } from './lib/store.js';
 import { voiceStatus } from './lib/speech.js';
-import { buildUnits, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
+import { buildUnits, wordSplit, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
 import { LEVELS } from './lib/levels.js';
 import { canListen } from './lib/listen.js';
 import { WelcomeSheet, PlacementResult } from './components/Placement.jsx';
@@ -99,6 +99,20 @@ export default function App() {
     const nx = course.next?.lessonNumber;
     return course.lessons.filter((x) => nx == null || x.lesson.number <= nx || x.units.some((u) => st.units[u.id])).map((x) => x.lesson);
   }, [course, st.units]);
+
+  // шаги со словами стали короче (по 6 слов вместо 9): переносим пройденное
+  useEffect(() => {
+    if (st.split6) return;
+    const ids = [];
+    for (const l of lessons) {
+      const oldG = wordSplit(l, 9), newG = wordSplit(l);
+      oldG.forEach((parts, gi) => {
+        const doneWords = new Set(parts.filter((p) => st.units[p.id]?.done).flatMap((p) => p.words.map((w) => w.id)));
+        (newG[gi] || []).forEach((p) => { if (p.words.every((w) => doneWords.has(w.id))) ids.push(p.id); });
+      });
+    }
+    store.migrateUnits('split6', ids);
+  }, []); // eslint-disable-line
 
   const due = dueKeys(st);
   useEffect(() => { setSound(st.sound); }, [st.sound]);

@@ -84,6 +84,12 @@ export function useStore() {
       s.placementAsked = true;
       return s;
     }),
+    migrateUnits: (flag, ids) => update((s) => {
+      if (s[flag]) return s;
+      for (const id of ids) if (!s.units[id]?.done) s.units[id] = { best: 1, last: 1, runs: 1, done: true };
+      s[flag] = true;
+      return s;
+    }),
     setTheme: (v) => update((s) => { s.theme = v; return s; }),
     freezeStreak: () => update((s) => {
       const o = freezeOffer(s);
