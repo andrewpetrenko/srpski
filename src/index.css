@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Палитра: каналы RGB, чтобы работали модификаторы прозрачности Tailwind (bg-ink/10 и т. п.) */
+:root {
+  color-scheme: light;
+  /* «Мој крај»: крем, тёмно-синий, терракота, зелень парка, горчичный */
+  --paper: 247 241 230; --card: 255 255 255; --ink: 34 38 58; --muted: 104 97 85; --faint: 118 110 96;
+  --line: 230 220 203; --line2: 214 200 176;
+  --night: 34 38 58; --night-ink: 247 241 230; --night-muted: 201 194 180;
+  --map: 239 229 211; --map-open: 246 238 223; --map-fog: 214 204 186; --map-fog2: 226 217 201; --map-water: 169 199 227; --map-park: 188 214 181;
+  --accent-soft: 225 236 252; --accent-ink: 30 79 168; --accent-soft-sh: 186 208 244;
+  --ok-soft: 228 240 226; --ok-ink: 47 107 61;
+  --warn-soft: 251 239 210; --warn-ink: 122 85 16;
+  --err-soft: 251 227 219; --err-ink: 158 63 43;
+  --gold-soft: 251 239 210; --gold-ink: 122 85 16;
+  --flame-soft: 251 227 219;
+  --violet-soft: 228 232 245; --violet-ink: 52 62 110;
+}
+.dark {
+  color-scheme: dark;
+  --paper: 24 23 31; --card: 35 34 45; --ink: 242 236 225; --muted: 188 179 163; --faint: 158 150 136;
+  --line: 58 55 68; --line2: 76 72 86;
+  --night: 52 57 84; --night-ink: 247 241 230; --night-muted: 205 199 186;
+  --map: 44 42 52; --map-open: 56 53 62; --map-fog: 36 35 44; --map-fog2: 44 43 53; --map-water: 52 78 108; --map-park: 54 86 62;
+  --accent-soft: 30 45 78; --accent-ink: 150 186 246; --accent-soft-sh: 20 31 56;
+  --ok-soft: 26 54 34; --ok-ink: 136 206 148;
+  --warn-soft: 62 48 16; --warn-ink: 240 198 104;
+  --err-soft: 74 36 30; --err-ink: 245 158 134;
+  --gold-soft: 62 48 16; --gold-ink: 240 198 104;
+  --flame-soft: 74 36 30;
+  --violet-soft: 44 48 74; --violet-ink: 176 186 236;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { @apply text-ink antialiased bg-paper; font-weight: 500; }
+h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, sans-serif; letter-spacing: -.01em; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.hl { @apply text-accent font-extrabold; }
+:focus-visible { outline: 3px solid #2D6CDF; outline-offset: 2px; border-radius: 10px; }
+
+@layer components {
+/* объёмные кнопки и карточки */
+.btn3d { --sh: #1E4FA8; box-shadow: 0 2px 0 var(--sh); transform: translateY(0); transition: transform .08s, box-shadow .08s, filter .15s; }
+.btn3d:hover:not(:disabled) { filter: brightness(1.05); }
+.btn3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--sh); }
+.btn3d:disabled { box-shadow: none; }
+/* плоские карточки с тонкой рамкой — без «объёмного» низа */
+.chunk { border: 1.5px solid rgb(var(--line)); }
+.chunk-press { transition: transform .08s, background-color .15s; }
+.chunk-press:active:not(:disabled) { transform: scale(.985); }
+.fog { background: repeating-linear-gradient(135deg, rgb(var(--map-fog) / .92) 0 10px, rgb(var(--map-fog2) / .92) 10px 20px); }
+
+}
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+@keyframes slideup { from { transform: translateY(30px); opacity: .3 } to { transform: none; opacity: 1 } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(45,108,223,.45) } 100% { box-shadow: 0 0 0 16px rgba(45,108,223,0) } }
+@keyframes rise { from { transform: translateY(0); opacity: 1 } to { transform: translateY(-28px); opacity: 0 } }
+@keyframes goose-boing { 0% { transform: translateY(0) scale(1, 1) } 15% { transform: translateY(0) scale(1.08, .9) } 40% { transform: translateY(-16%) scale(.95, 1.06) rotate(-4deg) } 65% { transform: translateY(0) scale(1.06, .94) rotate(3deg) } 82% { transform: translateY(-3%) scale(1) } 100% { transform: translateY(0) scale(1) } }
+@keyframes goose-spin { from { transform: rotate(0) } to { transform: rotate(720deg) } }
+.goose-boing { transform-box: fill-box; transform-origin: 50% 100%; animation: goose-boing .75s cubic-bezier(.3,.7,.4,1); }
+.goose-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: goose-spin .75s ease-in-out; }
+.goose-spin-rev { transform-box: fill-box; transform-origin: 50% 50%; animation: goose-spin .75s ease-in-out reverse; }
+@media (prefers-reduced-motion: reduce) { .goose-boing, .goose-spin, .goose-spin-rev { animation: none; } }
+@keyframes wiggle { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) } 75% { transform: rotate(6deg) } }
+.anim-pop { animation: pop .35s cubic-bezier(.2,.9,.3,1.3) both; }
+.anim-float { animation: floaty 2.4s ease-in-out infinite; }
+.anim-pulse { animation: pulse-ring 1.6s ease-out infinite; }
+.anim-wiggle { animation: wiggle .5s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,254 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
+import Place from './components/Place.jsx';
+import Tour from './components/Tour.jsx';
+import { useDark } from './lib/theme.js';
+import { AchIcon } from './components/Achievements.jsx';
+import { setSound } from './lib/fx.js';
+import { earned, ACHIEVEMENTS } from './lib/game.js';
+import { dayKey, streak } from './lib/srs.js';
+import Mascot from './components/Mascot.jsx';
+import ProfileModal from './components/Profile.jsx';
+import { useStore } from './lib/store.js';
+import { voiceStatus } from './lib/speech.js';
+import { buildUnits, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord } from './lib/course.js';
+import { ScriptCtx, Segmented, Sr, cx } from './components/ui.jsx';
+import Home from './components/Home.jsx';
+import ReviewHub from './components/ReviewHub.jsx';
+import { WordSheet, PhotoSheet, NotebookPage } from './components/MyWords.jsx';
+import { buildDict, myLesson, keyMy } from './lib/mywords.js';
+import { PLACE_RU } from './data/city.js';
+import ProgressView from './components/ProgressView.jsx';
+import Session from './components/Session.jsx';
+import Vocab from './components/Vocab.jsx';
+import Dialog from './components/Dialog.jsx';
+import Grammar from './components/Grammar.jsx';
+import { ImportModal, FormatModal, ResetButton } from './components/Modals.jsx';
+import lesson0 from './data/lesson0.js';
+import lesson1 from './data/lesson1.js';
+import lesson2 from './data/lesson2.js';
+import lesson3 from './data/lesson3.js';
+import lesson4 from './data/lesson4.js';
+import { catalog } from './data/catalog.js';
+
+const BUILT_IN = [lesson0, lesson1, lesson2, lesson3, lesson4];
+
+const TABS = [
+  { id: 'learn', label: 'Карта', Icon: MapIcon },
+  { id: 'review', label: 'Повторение', Icon: RotateCcw },
+  { id: 'words', label: 'Слова', Icon: NotebookPen },
+  { id: 'progress', label: 'Профиль', Icon: UserRound },
+];
+
+// Маршрут в hash: #learn | #review | #progress | #ref-l1-vocab
+function parseHash() {
+  const h = (location.hash || '').slice(1);
+  const m = h.match(/^ref-(l\w+?)-(vocab|dialog|grammar)$/);
+  if (m) return { tab: 'ref', lessonId: m[1], part: m[2] };
+  const pm = h.match(/^place-(l\w+)$/);
+  if (pm) return { tab: 'place', lessonId: pm[1] };
+  return { tab: TABS.some((t) => t.id === h) ? h : 'learn' };
+}
+
+const hasVoice = () => ['sr', 'near'].includes(voiceStatus());
+
+export default function App() {
+  const store = useStore();
+  const st = store.state;
+  const [route, setRoute] = useState(parseHash);
+  const [modal, setModal] = useState(null);
+  const [session, setSession] = useState(null);
+
+  useEffect(() => {
+    const on = () => { setRoute(parseHash()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (h) => { try { location.hash = h; } catch { /* */ } setRoute(parseHash()); window.scrollTo(0, 0); };
+
+  const lessons = useMemo(() => {
+    const imp = st.imported.filter((l) => !BUILT_IN.some((b) => b.number === l.number));
+    return [...BUILT_IN, ...imp].sort((a, b) => a.number - b.number);
+  }, [st.imported]);
+
+  const course = useMemo(() => {
+    const ls = lessons.map((lesson) => {
+      const units = buildUnits(lesson, lessons).map((u) => ({ ...u, lessonNumber: lesson.number }));
+      return { lesson, units, done: units.filter((u) => st.units[u.id]?.done).length };
+    });
+    const flat = ls.flatMap((x) => x.units);
+    // вводный урок 0 не навязываем тем, кто уже начал основные уроки
+    const mainStarted = ls.some((x) => x.lesson.number >= 1 && x.units.some((u) => st.units[u.id]));
+    const pool = mainStarted ? ls.filter((x) => x.lesson.number >= 1).flatMap((x) => x.units) : flat;
+    return { lessons: ls, flat, next: pool.find((u) => !st.units[u.id]?.done) || flat.find((u) => !st.units[u.id]?.done) || null, anyDone: flat.some((u) => st.units[u.id]) };
+  }, [lessons, st.units]);
+
+  const due = dueKeys(st);
+  useEffect(() => { setSound(st.sound); }, [st.sound]);
+  const dark = useDark(st.theme);
+
+  // достижения: новые — во всплывающее уведомление
+  const [toast, setToast] = useState(null);
+  useEffect(() => {
+    const got = earned(st, course);
+    const fresh = ACHIEVEMENTS.filter((a) => got[a.id] && !st.unlocked[a.id]);
+    if (fresh.length) {
+      store.unlock(fresh.map((a) => a.id));
+      setToast(fresh[0]);
+    }
+  }, [st, course]); // eslint-disable-line
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3800); return () => clearTimeout(t); }, [toast]);
+
+  const [pendingUnit, setPendingUnit] = useState(null);
+  const startUnit = useCallback((unit, stOverride) => {
+    const s0 = stOverride || st;
+    if (unit.type === 'about' && !s0.profile) { setPendingUnit(unit); setModal('profile'); return; }
+    const lesson = lessons.find((l) => l.id === unit.lessonId);
+    const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(), lessons });
+    const i = course.flat.findIndex((u) => u.id === unit.id);
+    setSession({ id: Date.now(), unit, title: unit.title, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
+  }, [lessons, st, course]);
+  useEffect(() => { // профиль заполнен — запускаем отложенное занятие «О себе»
+    if (pendingUnit && st.profile && modal !== 'profile') { const u = pendingUnit; setPendingUnit(null); startUnit(u); }
+  }, [st.profile, modal]); // eslint-disable-line
+
+  // «Мой блокнот»: свои слова живут как виртуальный урок 'my'
+  const dict = useMemo(() => buildDict(lessons), [lessons]);
+  const allLessons = useMemo(() => [...lessons, myLesson(st.myWords, lessons)], [lessons, st.myWords]);
+  const [wordSheet, setWordSheet] = useState(null); // { word } | null
+  const [photoFile, setPhotoFile] = useState(null);
+  const photoInput = useRef(null);
+  const nb = { add: (w) => setWordSheet({ word: w || null }), edit: (w) => setWordSheet({ word: w }), photo: (f) => setPhotoFile(f) };
+
+  const startKeys = (keys, title) => {
+    const tasks = shuffle(keys).map((k) => taskForKey(k, allLessons, st, { voice: hasVoice() })).filter(Boolean).slice(0, 20);
+    if (tasks.length) setSession({ id: Date.now(), unit: null, title, tasks });
+  };
+  const startReview = () => startKeys(dueKeys(st).slice(0, 20), 'Повторение');
+  const startWeak = () => startKeys(weakKeys(st), 'Слабые места');
+  const startMine = () => startKeys(shuffle((st.myWords || []).filter((w) => w.ru)).slice(0, 20).map(keyMy), 'Мои слова');
+  const startLessonWords = (l) => startKeys(shuffle(l.vocab.filter((w) => w.id)).slice(0, 12).map((w) => keyWord(l, w)), 'Слова урока');
+
+  const refLesson = route.tab === 'ref' || route.tab === 'place' ? lessons.find((l) => l.id === route.lessonId) : null;
+  const activeTab = route.tab === 'ref' || route.tab === 'place' ? 'learn' : route.tab;
+
+  return (
+    <ScriptCtx.Provider value={{ script: st.script }}>
+      <div className="min-h-screen pb-24 sm:pb-12">
+        <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-2.5 min-[380px]:gap-4">
+            <button onClick={() => go('learn')} className="flex items-center gap-1.5 text-[18px] sm:text-[20px] font-black tracking-tight whitespace-nowrap" aria-label="На главную">
+              <Mascot size={34} className="-my-1" /><span className="font-display text-[17px] font-extrabold"><Sr text="Српски" /></span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-1 ml-2">
+              {TABS.map((t) => (
+                <button key={t.id} onClick={() => go(t.id)} className={cx('relative h-10 px-3 rounded-xl text-[15px] font-extrabold inline-flex items-center gap-1.5 transition-colors border-2',
+                  activeTab === t.id ? 'bg-night text-night-ink border-transparent' : 'text-muted hover:text-ink border-transparent')}>
+                  <t.Icon size={16} />{t.label}
+                  {t.id === 'review' && due.length > 0 && <Badge n={due.length} />}
+                </button>
+              ))}
+            </nav>
+            <div className="ml-auto" />
+            <Segmented
+              value={st.script}
+              onChange={store.setScript}
+              className="[&_button]:px-2.5 sm:[&_button]:px-3"
+              options={[{ value: 'cyr', label: 'Ћир' }, { value: 'lat', label: 'Lat' }]}
+            />
+            <button onClick={() => store.setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} title={dark ? 'Светлая тема' : 'Тёмная тема'}
+              className="-mr-1.5 w-9 h-9 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-ink/[.06] active:scale-95 transition shrink-0">
+              {dark ? <Sun size={20} strokeWidth={2.4} /> : <Moon size={19} strokeWidth={2.4} />}
+            </button>
+          </div>
+        </header>
+
+        <main className="max-w-3xl mx-auto px-4 pt-6">
+          {route.tab === 'learn' && (
+            <Home store={store} course={course} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))}
+              startUnit={startUnit} startReview={startReview} dueCount={due.length}
+              openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
+          )}
+          {route.tab === 'review' && <ReviewHub store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
+          {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={lessons} startLessonWords={startLessonWords} />}
+          {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} />}
+          {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
+          {route.tab === 'place' && refLesson && <Place lesson={refLesson} course={course} store={store} startUnit={startUnit} go={go} />}
+        </main>
+
+        {/* нижняя навигация на телефоне */}
+        <nav className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-paper border-t-[1.5px] border-line pb-[env(safe-area-inset-bottom)]">
+          <div className="grid grid-cols-4">
+            {TABS.map((t) => (
+              <button key={t.id} onClick={() => go(t.id)} className={cx('relative h-16 flex flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold', activeTab === t.id ? 'text-ink' : 'text-faint')}>
+                <span className={cx('relative w-14 h-8 rounded-xl flex items-center justify-center', activeTab === t.id && 'bg-night text-night-ink')}><t.Icon size={22} strokeWidth={activeTab === t.id ? 2.8 : 2.2} />{t.id === 'review' && due.length > 0 && <Badge n={due.length} className="-top-1.5 -right-3" />}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </div>
+
+      {session && (
+        <Session
+          key={session.id}
+          title={session.title}
+          tasks={session.tasks}
+          unitId={session.unit?.id}
+          nextUnit={session.nextUnit}
+          goals={session.goals}
+          lessonId={session.unit?.lessonId}
+          store={store}
+          onClose={() => setSession(null)}
+          onRetry={() => startUnit(session.unit)}
+          onNextUnit={() => startUnit(session.nextUnit)}
+        />
+      )}
+
+      {wordSheet && <WordSheet key={wordSheet.word?.id || 'new'} store={store} dict={dict} word={wordSheet.word} onClose={() => setWordSheet(null)} />}
+      {photoFile && (
+        <PhotoSheet key={photoFile.name + photoFile.lastModified + photoFile.size} store={store} dict={dict} file={photoFile}
+          onClose={() => setPhotoFile(null)} onRetake={() => photoInput.current?.click()} />
+      )}
+      <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPhotoFile(f); }} />
+
+      {toast && (
+        <div className="fixed top-3 inset-x-0 z-[70] flex justify-center px-4 pointer-events-none">
+          <div className="anim-pop pointer-events-auto flex items-center gap-3 bg-card rounded-2xl chunk shadow-pop pl-3 pr-5 py-3">
+            <AchIcon a={toast} size={48} />
+            <div><p className="text-[12px] font-black uppercase tracking-wider text-gold-ink">Новое достижение</p><p className="text-[17px] font-black leading-tight">{toast.title}</p><p className="text-[13px] text-muted font-bold">{toast.desc}</p></div>
+          </div>
+        </div>
+      )}
+      {!st.tourDone && route.tab === 'learn' && !session && !modal && <Tour onDone={store.finishTour} />}
+      {modal === 'import' && <ImportModal onClose={() => setModal(null)} store={store} />}
+      {modal === 'format' && <FormatModal onClose={() => setModal(null)} />}
+      {modal === 'profile' && <ProfileModal store={store} onClose={() => { setModal(null); setPendingUnit(null); }} onSaved={() => setModal(null)} />}
+    </ScriptCtx.Provider>
+  );
+}
+
+function Badge({ n, className }) {
+  return <span className={cx('absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-err text-white text-[11px] leading-[18px] text-center tabular-nums font-semibold', className)}>{n > 99 ? '99+' : n}</span>;
+}
+
+function Reference({ lesson, part, store, go }) {
+  const hasDialogs = lesson.dialogs?.length > 0;
+  const opts = [{ value: 'vocab', label: 'Слова' }, ...(hasDialogs ? [{ value: 'dialog', label: 'Диалоги' }] : []), { value: 'grammar', label: 'Грамматика' }];
+  const cur = part === 'dialog' && !hasDialogs ? 'vocab' : part;
+  return (
+    <div className="max-w-[520px] mx-auto">
+      <div className="flex items-center gap-3 mb-4">
+        <button onClick={() => go(`place-${lesson.id}`)} aria-label="Назад к уроку" className="w-11 h-11 rounded-2xl border-[1.5px] border-line bg-card flex items-center justify-center shrink-0"><ArrowLeft size={20} strokeWidth={2.4} /></button>
+        <div className="min-w-0">
+          <h1 className="font-display text-[22px] font-extrabold leading-tight truncate">{PLACE_RU[lesson.number] || <Sr text={lesson.title} />}</h1>
+          {PLACE_RU[lesson.number] && <p className="text-[14px] font-semibold text-muted leading-tight"><Sr text={lesson.title} /></p>}
+        </div>
+      </div>
+      <Segmented value={cur} onChange={(p) => go(`ref-${lesson.id}-${p}`)} className="w-full [&_button]:flex-1 mb-5" options={opts} />
+      {cur === 'vocab' && <Vocab lesson={lesson} store={store} />}
+      {cur === 'dialog' && <Dialog lesson={lesson} />}
+      {cur === 'grammar' && <Grammar lesson={lesson} />}
+    </div>
+  );
+}
