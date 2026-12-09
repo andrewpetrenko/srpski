@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Camera, Search, Trash2, ChevronLeft, NotebookPen, ScanText, Check, RotateCcw, Loader2, ChevronDown, Lock } from 'lucide-react';
+import { X, Plus, Camera, Search, Trash2, ChevronLeft, NotebookPen, ScanText, Check, RotateCcw, Loader2, ChevronDown, Lock, BookOpenText } from 'lucide-react';
 import { Button, Card, Sr, SpeakBtn, cx, useScript, Sheet } from './ui.jsx';
 import Mascot from './Mascot.jsx';
 import { plural } from './Home.jsx';
+import { storyOf } from '../data/stories.js';
 import { TAGS, tagOf, toCyr, lookup, chipsFromText, newId, keyMy } from '../lib/mywords.js';
 import { recognize } from '../lib/ocr.js';
 import { strength } from '../lib/srs.js';
@@ -366,6 +367,22 @@ export function NotebookPage({ store, nb, go, startMine, lessons = [], lockedCou
             </>
           )}
 
+          {lessons.some((l) => storyOf(l.id)) && (
+            <>
+              <h2 className="text-[17px] font-black mb-2 px-1 mt-6">Истории</h2>
+              <Card className="divide-y-[1.5px] divide-line/70 mb-6">
+                {lessons.filter((l) => storyOf(l.id)).map((l) => (
+                  <button key={l.id} type="button" onClick={() => go(`story-${l.id}`)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-ink/[.02]">
+                    <BookOpenText size={20} className="text-violet-ink shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold text-[15.5px] truncate"><Sr text={storyOf(l.id).title} hl={false} /></span>
+                      <span className="block text-[13px] text-muted truncate">{storyOf(l.id).titleRu}</span>
+                    </span>
+                  </button>
+                ))}
+              </Card>
+            </>
+          )}
           {lessons.length > 0 && (
             <>
               <h2 className="text-[17px] font-black mb-2 px-1">Слова уроков</h2>

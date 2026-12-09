@@ -2,6 +2,7 @@
 // Методика: каждое занятие идёт от знакомства (intro, rule) через узнавание
 // (choice, match, listen) и опору (tiles) к самостоятельному производству (type).
 import { segments, normalize } from './check.js';
+import { storyOf } from '../data/stories.js';
 import { LEVELS } from './levels.js';
 import { strength } from './srs.js';
 import { aboutSentences } from '../data/life.js';
@@ -31,6 +32,7 @@ export const UNIT_META = {
   latin: { label: 'Латиница', min: 4 },
   final: { label: 'Итоговый тренажёр', min: 8 },
   about: { label: 'О себе', min: 5 },
+  story: { label: 'История', min: 4 },
   check: { label: 'Контрольная точка', min: 8 },
 };
 
@@ -81,6 +83,8 @@ export function buildUnits(lesson, allLessons = []) {
     if (D[i]) out.push(D[i]);
     if (i >= lag && G[i - lag]) out.push(G[i - lag]);
   }
+  const story = storyOf(lesson.id);
+  if (story) out.push({ id: `${lesson.id}:story`, type: 'story', lessonId: lesson.id, title: story.title, titleSr: true, sub: story.titleRu });
   out.push(...L);
   if (lesson.aboutMe) out.push({ id: `${lesson.id}:about`, type: 'about', lessonId: lesson.id, title: 'Расскажи о себе', sub: 'Фразы про твою жизнь' });
   if (!lesson.noFinal) out.push({ id: `${lesson.id}:final`, type: 'final', lessonId: lesson.id, title: 'Итоговый тренажёр', sub: 'Перевод и всё вперемешку' });
@@ -244,6 +248,15 @@ export function buildSession(unit, lesson, st, opts = {}) {
         .filter(({ q, a }) => a && q.s && a.s && q.s !== a.s && !q.sr.includes('[[') && !a.sr.includes('[[') && (() => { const n = wordsOf(a.sr).length; return n >= 2 && n <= 9; })());
       sample(pairs, 2).forEach(({ q, a }) => tasks.push({ type: 'voiceReply', lessonId: lesson.id, prompt: { sr: q.sr, ru: q.ru, s: q.s }, reply: { sr: a.sr, ru: a.ru, s: a.s }, forceLatin: d.forceLatin }));
     }
+  }
+
+  if (unit.type === 'story') {
+    const story = storyOf(lesson.id);
+    tasks.push({ type: 'story', story, lessonId: lesson.id, lessons: opts.lessons || [lesson] });
+    (story.quiz || []).forEach((q) => {
+      const o = shuffle(q.options);
+      tasks.push({ type: 'choice', key: null, lessonId: lesson.id, ask: 'Ответь на вопрос', prompt: { ru: q.q }, options: o.map((x) => ({ text: x })), answer: o.indexOf(q.options[0]) });
+    });
   }
 
   if (unit.type === 'grammar') {

@@ -19,6 +19,8 @@ import { ScriptCtx, Segmented, Sr, cx } from './components/ui.jsx';
 import Home from './components/Home.jsx';
 import ReviewHub from './components/ReviewHub.jsx';
 import { WordSheet, PhotoSheet, NotebookPage } from './components/MyWords.jsx';
+import { StoryPage } from './components/Story.jsx';
+import { storyOf } from './data/stories.js';
 import { buildDict, myLesson, keyMy } from './lib/mywords.js';
 import { PLACE_RU } from './data/city.js';
 import ProgressView from './components/ProgressView.jsx';
@@ -58,6 +60,8 @@ function parseHash() {
   if (m) return { tab: 'ref', lessonId: m[1], part: m[2] };
   const pm = h.match(/^place-(l\w+)$/);
   if (pm) return { tab: 'place', lessonId: pm[1] };
+  const sm = h.match(/^story-(l\w+)$/);
+  if (sm) return { tab: 'story', lessonId: sm[1] };
   return { tab: TABS.some((t) => t.id === h) ? h : 'learn' };
 }
 
@@ -112,6 +116,14 @@ export default function App() {
       });
     }
     store.migrateUnits('split6', ids);
+  }, []); // eslint-disable-line
+
+  // истории появились в уже пройденных уроках: засчитываем, чтобы урок не стал «недопройденным» (читать можно на полке)
+  useEffect(() => {
+    if (st.stories1) return;
+    const ids = course.lessons.filter((x) => x.units.some((u) => u.type === 'story') && x.units.every((u) => u.type === 'story' || u.type === 'check' || st.units[u.id]?.done))
+      .flatMap((x) => x.units.filter((u) => u.type === 'story').map((u) => u.id));
+    store.migrateUnits('stories1', ids);
   }, []); // eslint-disable-line
 
   const due = dueKeys(st);
@@ -189,7 +201,7 @@ export default function App() {
   const startLessonWords = (l) => startKeys(shuffle(l.vocab.filter((w) => w.id)).slice(0, 12).map((w) => keyWord(l, w)), 'Слова урока');
 
   const refLesson = route.tab === 'ref' || route.tab === 'place' ? lessons.find((l) => l.id === route.lessonId) : null;
-  const activeTab = route.tab === 'ref' || route.tab === 'place' ? 'learn' : route.tab;
+  const activeTab = route.tab === 'ref' || route.tab === 'place' ? 'learn' : route.tab === 'story' ? 'words' : route.tab;
 
   return (
     <ScriptCtx.Provider value={{ script: st.script }}>
@@ -232,6 +244,7 @@ export default function App() {
           {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
           {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
+          {route.tab === 'story' && storyOf(route.lessonId) && <StoryPage story={storyOf(route.lessonId)} lessons={lessons} store={store} go={go} />}
           {route.tab === 'place' && refLesson && <Place lesson={refLesson} course={course} store={store} startUnit={startUnit} go={go} />}
         </main>
 

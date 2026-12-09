@@ -8,6 +8,7 @@ import { XP_CORRECT, XP_FINISH, XP_PERFECT } from '../lib/game.js';
 import { Sr, Rich, SpeakBtn, Button, LetterPad, cx, useScript, letter } from './ui.jsx';
 import { GrammarCard } from './Grammar.jsx';
 import { DialogLines } from './Dialog.jsx';
+import { StoryReader } from './Story.jsx';
 import { evaluate } from '../lib/check.js';
 import { toLatin } from '../lib/translit.js';
 import { speak, speakQueue } from '../lib/speech.js';
@@ -188,6 +189,7 @@ function TaskView(props) {
     case 'intro': return <Intro {...props} />;
     case 'rule': return <Rule {...props} />;
     case 'dialog': return <DialogRead {...props} />;
+    case 'story': return <StoryTask {...props} />;
     case 'listen': return <ListenDialog {...props} />;
     case 'shadow': return <Shadow {...props} />;
     case 'voiceReply': return <VoiceReply {...props} />;
@@ -263,6 +265,18 @@ function DialogRead({ task, next, setAction }) {
         ? <MascotSays sr="Сада читај!" ru="Теперь с текстом: проверь, всё ли ты понял на слух" size={64} className="mb-2" />
         : <MascotSays sr="Слушај и читај!" ru="Нажми на реплику — увидишь перевод" size={64} className="mb-2" />}
       <DialogLines d={task.dialog} />
+    </div>
+  );
+}
+
+function StoryTask({ task, next, setAction, store }) {
+  useEffect(() => { setAction({ label: 'Прочитал(а), к вопросам', onClick: next }); }, []); // eslint-disable-line
+  return (
+    <div>
+      <p className="text-[12px] font-black text-violet-ink uppercase tracking-wide">История</p>
+      <h2 className="font-display font-black text-[24px] leading-tight"><Sr text={task.story.title} hl={false} /></h2>
+      <p className="text-[14.5px] text-muted mb-4">{task.story.titleRu}</p>
+      <StoryReader story={task.story} lessons={task.lessons} store={store} />
     </div>
   );
 }

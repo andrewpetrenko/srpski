@@ -60,7 +60,7 @@ export function tokenize(text) {
 }
 
 // ---------- словарь для подстановки перевода ----------
-const keyOf = (s) => strip(normalize(s));
+export const keyOf = (s) => strip(normalize(s));
 const ENDINGS = ['ama', 'ima', 'oga', 'ome', 'om', 'og', 'oj', 'em', 'im', 'ih', 'ov', 'ev', 'a', 'e', 'i', 'o', 'u'];
 const stem = (k) => {
   if (k.includes(' ')) return k;

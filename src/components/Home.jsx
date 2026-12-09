@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { MapPin, UserRound, ShieldCheck, BookOpen, MessagesSquare, Puzzle, Type, Trophy, Check, RotateCcw, Flame, Plus } from 'lucide-react';
+import { MapPin, UserRound, ShieldCheck, BookOpen, MessagesSquare, Puzzle, Type, Trophy, Check, RotateCcw, Flame, Plus, BookOpenText } from 'lucide-react';
 import { Sr, Rich, Button, SpeakBtn, cx, Sheet } from './ui.jsx';
 import { MISSIONS } from '../data/life.js';
 import { sfx, confetti } from '../lib/fx.js';
@@ -14,7 +14,7 @@ import { LEVELS, examId } from '../lib/levels.js';
 import { dayKey, streakOf, freezeOffer } from '../lib/srs.js';
 
 import { PhotoButton } from './MyWords.jsx';
-export const UNIT_ICON = { words: BookOpen, dialog: MessagesSquare, grammar: Puzzle, latin: Type, final: Trophy, about: UserRound, check: ShieldCheck };
+export const UNIT_ICON = { words: BookOpen, dialog: MessagesSquare, grammar: Puzzle, latin: Type, final: Trophy, about: UserRound, check: ShieldCheck, story: BookOpenText };
 
 export const THEMES = [
   { main: '#C8553D', dark: '#9E3F2B', soft: null },

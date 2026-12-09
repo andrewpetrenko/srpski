@@ -7,7 +7,7 @@ import { LEVELS } from '../lib/levels.js';
 import { placeIcon } from './MapView.jsx';
 import { PLACE_RU } from '../data/city.js';
 
-const TYPE_COLOR = { words: 'text-ok-ink', dialog: 'text-accent-ink', grammar: 'text-violet-ink', latin: 'text-gold-ink', final: 'text-gold-ink', about: 'text-accent-ink', check: 'text-ink' };
+const TYPE_COLOR = { words: 'text-ok-ink', dialog: 'text-accent-ink', grammar: 'text-violet-ink', latin: 'text-gold-ink', final: 'text-gold-ink', about: 'text-accent-ink', check: 'text-ink', story: 'text-violet-ink' };
 
 /** Экран места (= урока): линейный маршрут его шагов (юнитов) */
 export default function Place({ lesson, course, store, startUnit, go }) {
