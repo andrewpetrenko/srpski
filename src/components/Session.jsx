@@ -559,7 +559,8 @@ function Match({ task, next, setAction, store }) {
         key={id}
         disabled={isDone || !!wrong}
         onClick={() => (side === 'l' ? setA(id) : setB(id))}
-        className={cx('chunk chunk-press w-full min-h-[60px] group-data-[compact]:min-h-[46px] group-data-[compact]:py-1 group-data-[compact]:text-[15px] rounded-2xl px-3 py-2 text-[16.5px] font-bold leading-snug transition-colors',
+        className={cx('chunk chunk-press w-full h-full flex items-center justify-center text-center min-h-[60px] group-data-[compact]:min-h-[46px] group-data-[compact]:py-1 group-data-[compact]:text-[15px] rounded-2xl px-3 py-2 font-bold leading-snug transition-colors',
+          (side === 'l' ? p.sr : p.ru).length > 22 ? 'text-[14.5px]' : 'text-[16.5px]',
           isDone ? '!border-ok/30 bg-ok-soft text-ok-ink opacity-60' :
             isWrong ? '!border-err bg-err-soft text-err-ink animate-[shake_.3s]' :
               isSel ? '!border-accent bg-accent-soft text-accent-ink' : 'bg-card hover:bg-paper')}
@@ -572,9 +573,8 @@ function Match({ task, next, setAction, store }) {
   return (
     <div>
       <Ask>Соедините пары</Ask>
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="space-y-2.5 group-data-[compact]:space-y-2">{left.map((p) => cell('l', p))}</div>
-        <div className="space-y-2.5 group-data-[compact]:space-y-2">{right.map((p) => cell('r', p))}</div>
+      <div className="grid grid-cols-2 auto-rows-fr gap-2.5 group-data-[compact]:gap-2">
+        {left.flatMap((p, i) => [cell('l', p), right[i] && cell('r', right[i])])}
       </div>
     </div>
   );
