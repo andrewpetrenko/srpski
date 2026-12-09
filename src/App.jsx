@@ -29,9 +29,11 @@ import lesson1 from './data/lesson1.js';
 import lesson2 from './data/lesson2.js';
 import lesson3 from './data/lesson3.js';
 import lesson4 from './data/lesson4.js';
+import lesson5 from './data/lesson5.js';
+import lesson6 from './data/lesson6.js';
 import { catalog } from './data/catalog.js';
 
-const BUILT_IN = [lesson0, lesson1, lesson2, lesson3, lesson4];
+const BUILT_IN = [lesson0, lesson1, lesson2, lesson3, lesson4, lesson5, lesson6];
 
 const TABS = [
   { id: 'learn', label: 'Карта', Icon: MapIcon },
