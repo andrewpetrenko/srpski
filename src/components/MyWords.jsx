@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Camera, Search, Trash2, ChevronLeft, NotebookPen, ScanText, Check, RotateCcw, Loader2, ChevronDown } from 'lucide-react';
+import { X, Plus, Camera, Search, Trash2, ChevronLeft, NotebookPen, ScanText, Check, RotateCcw, Loader2, ChevronDown, Lock } from 'lucide-react';
 import { Button, Card, Sr, SpeakBtn, cx, useScript, Sheet } from './ui.jsx';
 import Mascot from './Mascot.jsx';
 import { plural } from './Home.jsx';
@@ -265,7 +265,7 @@ export function NotebookCard({ store, nb, go, startMine }) {
 
 // ---------- страница блокнота ----------
 /** Вкладка «Слова»: свои слова из жизни, слова уроков и поиск по всему словарю */
-export function NotebookPage({ store, nb, go, startMine, lessons = [], startLessonWords }) {
+export function NotebookPage({ store, nb, go, startMine, lessons = [], lockedCount = 0, startLessonWords }) {
   const st = store.state;
   const words = st.myWords || [];
   const [q, setQ] = useState('');
@@ -383,6 +383,12 @@ export function NotebookPage({ store, nb, go, startMine, lessons = [], startLess
                     </div>
                   );
                 })}
+                {lockedCount > 0 && (
+                  <div className="flex items-center gap-3 px-4 py-3 text-muted">
+                    <Lock size={16} className="shrink-0" />
+                    <p className="text-[14px] font-semibold">Ещё {lockedCount} {plural(lockedCount, 'урок', 'урока', 'уроков')} {lockedCount % 10 === 1 && lockedCount % 100 !== 11 ? 'откроется' : 'откроются'} на карте</p>
+                  </div>
+                )}
               </Card>
             </>
           )}

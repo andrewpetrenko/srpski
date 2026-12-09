@@ -94,6 +94,12 @@ export default function App() {
     return { lessons: ls, flat, next: pool.find((u) => !st.units[u.id]?.done) || flat.find((u) => !st.units[u.id]?.done) || null, anyDone: flat.some((u) => st.units[u.id]) };
   }, [lessons, st.units]);
 
+  // уроки, открытые на карте: пройденные, начатые и текущий
+  const openLessons = useMemo(() => {
+    const nx = course.next?.lessonNumber;
+    return course.lessons.filter((x) => nx == null || x.lesson.number <= nx || x.units.some((u) => st.units[u.id])).map((x) => x.lesson);
+  }, [course, st.units]);
+
   const due = dueKeys(st);
   useEffect(() => { setSound(st.sound); }, [st.sound]);
   const dark = useDark(st.theme);
@@ -209,7 +215,7 @@ export default function App() {
               openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
           )}
           {route.tab === 'review' && <ReviewHub store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
-          {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={lessons} startLessonWords={startLessonWords} />}
+          {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
           {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
           {route.tab === 'place' && refLesson && <Place lesson={refLesson} course={course} store={store} startUnit={startUnit} go={go} />}
