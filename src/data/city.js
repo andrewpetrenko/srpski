@@ -14,6 +14,7 @@ export const PLACE_RU = {
 const BUILD = {
   0: 'kiosk', 1: 'moving', 2: 'bakery', 3: 'alarm', 4: 'market', 5: 'cafe', 6: 'rent',
   7: 'bus', 8: 'apoteka', 9: 'mup', 10: 'ada', 11: 'office', 12: 'calendar',
+  13: 'weather', 14: 'slava', 15: 'bank', 16: 'school',
 };
 const CYCLE = ['moving', 'cafe', 'rent', 'kiosk', 'apoteka', 'market', 'office', 'alarm'];
 export const buildingOf = (n) => BUILD[n] || CYCLE[n % CYCLE.length];

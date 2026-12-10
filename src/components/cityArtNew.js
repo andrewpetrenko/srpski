@@ -93,4 +93,30 @@ export const B = {
     + [0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4].map((c) => `<rect x="${14 + c * 8}" y="${31 + r * 8}" width="5" height="5" rx="1" fill="${r === 2 && c === 3 ? C.blue : '#E5DCCB'}"/>`)).join('')
     + `<circle cx="40.5" cy="49.5" r="5.5" fill="none" stroke="${C.blue}" stroke-width="1.6"/>`
     + `<ellipse cx="68" cy="18" rx="7" ry="9" fill="${C.blue}"/><ellipse cx="76" cy="28" rx="6" ry="8" fill="${C.yellow}"/><path d="M68 27c-2 10 2 20 0 36M76 36c-2 8 0 18-4 27" stroke="#8C7F6A" stroke-width="1"/>`,
+  // 13 Погода — солнце за тучей, дождь и зонтик
+  weather: `<circle cx="30" cy="20" r="11" fill="#FFD27A"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const r = (a * Math.PI) / 180; return `<path d="M${30 + Math.cos(r) * 14} ${20 + Math.sin(r) * 14}L${30 + Math.cos(r) * 18} ${20 + Math.sin(r) * 18}" stroke="#E0A526" stroke-width="2"/>`; }).join('')
+    + `<path d="M28 40a10 10 0 0 1 9-13 13 13 0 0 1 25 3 9 9 0 0 1 1 18H33a8 8 0 0 1-5-8z" fill="#E4EAF0" stroke="#9FB3C8" stroke-width="1.5"/>`
+    + [38, 47, 56].map((x) => `<path d="M${x} 52l-2 5M${x + 3} 58l-2 5" stroke="${C.blue}" stroke-width="2"/>`).join('')
+    + `<path d="M6 54a12 8 0 0 1 24 0z" fill="${C.red}"/><path d="M18 54v10c0 2-3 2-3 0" stroke="${C.dark}" stroke-width="1.8"/>`,
+
+  // 14 Праздники и слава — стол со свечой, колачем и подарком
+  slava: `<rect x="8" y="44" width="56" height="5" rx="2" fill="${C.wood}"/><path d="M14 49v17M58 49v17" stroke="${C.wood}" stroke-width="3"/>`
+    + `<rect x="8" y="40" width="56" height="6" fill="${C.white}" stroke="${C.line}"/>`
+    + `<ellipse cx="26" cy="36" rx="11" ry="6" fill="#D9A55C"/><path d="M19 35h14M26 31v9" stroke="#A9743A" stroke-width="1.3"/>`
+    + `<rect x="44" y="20" width="4" height="18" rx="1" fill="#F4E3B4"/><path d="M46 12c3 3 2 6 0 7-2-1-3-4 0-7z" fill="${C.yellow}"/>`
+    + `<path d="M55 40v-9l2-3v-6h3v6l2 3v9z" fill="#7A2233"/><rect x="56" y="32" width="6" height="4" fill="${C.cream}"/>`
+    + `<rect x="64" y="46" width="18" height="18" rx="2" fill="${C.blue}"/><rect x="71" y="46" width="4" height="18" fill="${C.yellow}"/><rect x="64" y="53" width="18" height="4" fill="${C.yellow}"/><path d="M73 46c-4-6-9-3-4 0M73 46c4-6 9-3 4 0" stroke="${C.yellow}" stroke-width="2"/>`,
+
+  // 15 Банк — здание банка с вывеской и банкоматом
+  bank: `<path d="M10 24L38 8l28 16z" fill="${C.teal}"/>` + sign(38, 25, 34, 'БАНКА', C.teal)
+    + `<rect x="12" y="36" width="52" height="30" fill="${C.wall}" stroke="${C.line}" stroke-width="1.5"/>`
+    + `<rect x="18" y="42" width="14" height="12" rx="1" fill="${C.glass}"/><rect x="34" y="46" width="10" height="20" fill="${C.dark}"/>`
+    + `<rect x="48" y="42" width="12" height="20" rx="2" fill="#5C6B7A"/><rect x="50" y="45" width="8" height="6" rx="1" fill="#9FE0C0"/><rect x="51" y="54" width="6" height="2" fill="${C.dark}"/>`
+    + `<circle cx="74" cy="54" r="8" fill="${C.yellow}"/>` + T(74, 57.6, 0, '€', '#8C5A22', 10),
+
+  // 16 Дети и школа — школа с колоколом и рюкзак
+  school: `<path d="M8 30L34 14l26 16z" fill="${C.red}"/><rect x="30" y="4" width="8" height="10" fill="${C.wall}" stroke="${C.line}"/><path d="M34 7v4" stroke="${C.yellow}" stroke-width="2.4"/>`
+    + `<rect x="12" y="30" width="44" height="36" fill="${C.cream}" stroke="${C.line}" stroke-width="1.5"/>` + sign(34, 33, 34, 'ШКОЛА', C.green, C.white, 7)
+    + win(17, 48) + win(43, 48) + `<rect x="29" y="50" width="10" height="16" fill="${C.wood}"/>`
+    + `<rect x="62" y="44" width="18" height="22" rx="5" fill="${C.blue}"/><rect x="65" y="52" width="12" height="9" rx="2" fill="#5A8BEA"/><path d="M66 44c0-6 10-6 10 0" stroke="${C.blue}" stroke-width="2"/>`,
 };
