@@ -12,10 +12,10 @@ export const PLACE_RU = {
 };
 
 const BUILD = {
-  0: 'kiosk', 1: 'apartment', 2: 'market', 3: 'clock', 4: 'market', 5: 'cafe', 6: 'house',
-  7: 'bus', 8: 'apoteka', 9: 'office', 10: 'park', 11: 'office', 12: 'clock',
+  0: 'kiosk', 1: 'moving', 2: 'bakery', 3: 'alarm', 4: 'market', 5: 'cafe', 6: 'rent',
+  7: 'bus', 8: 'apoteka', 9: 'mup', 10: 'ada', 11: 'office', 12: 'calendar',
 };
-const CYCLE = ['apartment', 'cafe', 'house', 'kiosk', 'apoteka', 'market', 'office', 'clock'];
+const CYCLE = ['moving', 'cafe', 'rent', 'kiosk', 'apoteka', 'market', 'office', 'alarm'];
 export const buildingOf = (n) => BUILD[n] || CYCLE[n % CYCLE.length];
 
 // Ориентир на выходе из района — это экзамен на уровень
