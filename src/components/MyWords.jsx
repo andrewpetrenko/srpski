@@ -390,13 +390,14 @@ export function NotebookPage({ store, nb, go, startMine, lessons = [], lockedCou
                 {lessons.map((l) => {
                   const ws = l.vocab.filter((w) => w.id);
                   const learned = ws.filter((w) => (st.srs[`w:${l.id}:${w.id}`]?.box || 0) >= 3).length;
+                  const met = ws.filter((w) => st.srs[`w:${l.id}:${w.id}`]).length;
                   return (
                     <div key={l.id} className="flex items-center gap-3 px-4 py-2.5">
                       <button type="button" onClick={() => go(`ref-${l.id}-vocab`)} className="flex-1 min-w-0 text-left">
                         <p className="font-bold text-[15.5px] truncate">{PLACE_RU[l.number] || <Sr text={l.title} />}</p>
-                        <p className="text-[13px] text-muted">{learned} / {ws.length}</p>
+                        <p className="text-[13px] text-muted">{met ? `выучено ${learned} из ${met}` : 'слова ещё впереди'}{met && met < ws.length ? ` · ещё ${ws.length - met} впереди` : ''}</p>
                       </button>
-                      <Button variant="line" className="h-9 px-3 text-sm" onClick={() => startLessonWords(l)}>Учить</Button>
+                      {met > 0 && <Button variant="line" className="h-9 px-3 text-sm" onClick={() => startLessonWords(l)}>Повторить</Button>}
                     </div>
                   );
                 })}

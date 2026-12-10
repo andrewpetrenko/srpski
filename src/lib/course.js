@@ -1,7 +1,8 @@
 // Курс: из данных урока строим путь занятий и генерируем задания.
 // Методика: каждое занятие идёт от знакомства (intro, rule) через узнавание
 // (choice, match, listen) и опору (tiles) к самостоятельному производству (type).
-import { segments, normalize } from './check.js';
+import { segments, normalize, strip } from './check.js';
+import { toCyr } from './mywords.js';
 import { storyOf } from '../data/stories.js';
 import { LEVELS } from './levels.js';
 import { strength } from './srs.js';
@@ -56,6 +57,32 @@ export function wordSplit(lesson, size = WORDS_PER_STEP) {
   });
 }
 
+// ключ слова для сравнения: кириллица, без диакритики и регистра; «основа» — без окончания
+const tokKey = (t) => strip(normalize(toCyr(t)));
+const tokStem = (k) => (k.length > 5 ? k.slice(0, -2) : k.length > 3 ? k.slice(0, -1) : k);
+const tokensOf = (s) => ((s || '').match(/[\p{L}]+/gu) || []).map(tokKey).filter((k) => k.length > 2);
+
+/** Для текста — индекс последнего шага со словами урока, слова которого в нём встречаются (−1, если таких нет) */
+function wordStepIndex(lesson, W) {
+  const at = new Map();
+  W.forEach((u, j) => u.words.forEach((id) => {
+    const w = lesson.vocab.find((x) => x.id === id);
+    for (const k of tokensOf(w.sr)) {
+      if (!at.has(k)) at.set(k, j);
+      const st = '~' + tokStem(k);
+      if (!at.has(st)) at.set(st, j);
+    }
+  }));
+  return (text) => {
+    let max = -1;
+    for (const k of tokensOf(text)) {
+      const j = at.get(k) ?? at.get('~' + tokStem(k));
+      if (j !== undefined && j > max) max = j;
+    }
+    return max;
+  };
+}
+
 export function buildUnits(lesson, allLessons = []) {
   const W = wordSplit(lesson).flat().map((x) => ({
     id: x.id, type: 'words', lessonId: lesson.id, title: x.title,
@@ -73,16 +100,30 @@ export function buildUnits(lesson, allLessons = []) {
     id: `${lesson.id}:lat:${p.id}`, type: 'latin', lessonId: lesson.id, sectionId: p.id,
     title: p.title || 'Пишем латиницей', sub: `${p.items.length} заданий`,
   }));
-  // Чередуем: слова → диалог → грамматика (лексика до употребления, правило после примеров)
-  // грамматика отстаёт на шаг: сначала слова и примеры в диалоге, потом правило
-  const out = [];
+  // Чередуем: слова → диалог → грамматика (лексика до употребления, правило после примеров).
+  // Естественный порядок задаёт ритм, но шаг с диалогом или грамматикой не может стоять раньше,
+  // чем введены все слова урока, которые в нём встречаются.
+  const natural = [];
   const lag = Math.max(1, Math.ceil(W.length / (G.length + 1)));
   const n = Math.max(W.length, D.length, G.length + lag);
   for (let i = 0; i < n; i++) {
-    if (W[i]) out.push(W[i]);
-    if (D[i]) out.push(D[i]);
-    if (i >= lag && G[i - lag]) out.push(G[i - lag]);
+    if (W[i]) natural.push(W[i]);
+    if (D[i]) natural.push(D[i]);
+    if (i >= lag && G[i - lag]) natural.push(G[i - lag]);
   }
+  const need = wordStepIndex(lesson, W);
+  const textOf = (u) => u.type === 'dialog'
+    ? lesson.dialogs.find((d) => d.id === u.dialogId).lines.map((x) => x.sr || '').join(' ')
+    : lesson.practice.find((p) => p.id === u.sectionId).items.map((it) => `${it.sr || ''} ${(it.answers || []).join(' ')}`).join(' ');
+  const slots = W.map(() => []);
+  let wPos = -1;
+  for (const u of natural) {
+    if (u.type === 'words') { wPos++; continue; }
+    const req = Math.max(wPos, need(textOf(u)));
+    slots[Math.max(0, Math.min(req, W.length - 1))].push(u);
+  }
+  const out = [];
+  W.forEach((w, j) => { out.push(w, ...slots[j]); });
   const story = storyOf(lesson.id);
   if (story) out.push({ id: `${lesson.id}:story`, type: 'story', lessonId: lesson.id, title: story.title, titleSr: true, sub: story.titleRu });
   out.push(...L);

@@ -202,7 +202,8 @@ export default function App() {
   const startReview = () => startKeys(dueKeys(st).slice(0, 20), 'Повторение');
   const startWeak = () => startKeys(weakKeys(st), 'Слабые места');
   const startMine = () => startKeys(shuffle((st.myWords || []).filter((w) => w.ru)).slice(0, 20).map(keyMy), 'Мои слова');
-  const startLessonWords = (l) => startKeys(shuffle(l.vocab.filter((w) => w.id)).slice(0, 12).map((w) => keyWord(l, w)), 'Слова урока');
+  // только слова, которые уже встречались в шагах урока (есть в интервальном повторении)
+  const startLessonWords = (l) => startKeys(shuffle(l.vocab.filter((w) => w.id && st.srs[keyWord(l, w)])).slice(0, 12).map((w) => keyWord(l, w)), 'Слова урока');
 
   const refLesson = route.tab === 'ref' || route.tab === 'place' ? lessons.find((l) => l.id === route.lessonId) : null;
   const activeTab = route.tab === 'ref' || route.tab === 'place' ? 'learn' : route.tab === 'story' ? 'words' : route.tab;
