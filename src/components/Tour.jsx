@@ -48,7 +48,7 @@ export default function Tour({ onDone }) {
       ) : <div className="absolute inset-0 bg-[rgba(16,18,32,.74)]" />}
       <div className="absolute inset-x-0 flex justify-center px-4" style={{ top }}>
         <div className="w-full max-w-[460px] flex items-end gap-1.5">
-          <Mascot mood={i === 1 ? 'think' : 'happy'} size={72} className="shrink-0" />
+          <Mascot mood={i === 0 ? 'hello' : i === 1 ? 'think' : 'happy'} size={72} className="shrink-0" />
           <div className="flex-1 bg-card rounded-[20px] rounded-bl-md p-3.5 mb-2 flex flex-col gap-2 shadow-pop">
             <p className="font-display text-[15px] font-bold leading-snug">{step.head}</p>
             <p className="text-[13.5px] leading-snug text-ink/80">{step.text}</p>

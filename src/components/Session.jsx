@@ -217,7 +217,7 @@ function Intro({ task, next, setAction, store }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-4 group-data-[compact]:mb-2">
-        <Mascot mood="wow" size={56} className="group-data-[compact]:hidden" />
+        <Mascot mood="curious" size={56} className="group-data-[compact]:hidden" />
         <span className="px-3 py-1.5 rounded-xl bg-violet-soft text-violet-ink text-[14px] font-black inline-flex items-center gap-1.5"><Sparkles size={16} /> Новое слово</span>
       </div>
       <div className="bg-card rounded-3xl chunk p-6 group-data-[compact]:p-4 text-center anim-pop">
@@ -891,6 +891,7 @@ function FeedbackSheet({ fb, onNext }) {
     <div className={cx('shrink-0 border-t-2 animate-[slideup_.22s_cubic-bezier(.2,.9,.3,1.2)]', st.bg)} role="status" aria-live="polite">
       <div className="max-w-xl mx-auto px-4 pt-4 pb-[max(14px,env(safe-area-inset-bottom))] group-data-[compact]:pt-2.5 group-data-[compact]:pb-[max(8px,env(safe-area-inset-bottom))]">
         <div className="flex items-start gap-3">
+          <Mascot key={fb.status + (fb.ok ? 1 : 0)} mood={fb.ok ? 'yay' : fb.status === 'reveal' ? 'think' : fb.status === 'wrong' ? 'ajde' : 'hmm'} size={44} className="shrink-0 -ml-1 mt-0.5 group-data-[compact]:hidden" />
           <div className="flex-1 min-w-0 max-h-[36vh] group-data-[tiny]:max-h-[22vh] overflow-y-auto">
             <div className="flex items-center gap-2.5 flex-wrap min-h-[44px] pl-2 group-data-[compact]:min-h-9">
               <span className={cx('anim-pop inline-block -rotate-[3deg] border-[3px] border-current rounded-[10px] px-2.5 py-0.5 font-display text-[18px] font-extrabold uppercase leading-tight group-data-[compact]:text-[16px]', st.text)}>{fb.ok ? fb.praise : st.stamp}</span>
@@ -947,7 +948,7 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
 
   return (
     <div className="text-center pt-2">
-      <div className="flex justify-center"><Mascot mood={pass ? 'wow' : 'sad'} size={128} className="anim-pop" /></div>
+      <div className="flex justify-center"><Mascot mood={pass ? 'yay' : 'ajde'} size={128} className="anim-pop" /></div>
       <h2 className="font-display text-[26px] font-extrabold leading-tight mt-2">{title}</h2>
 
       <div className="grid grid-cols-3 gap-2.5 mt-6">

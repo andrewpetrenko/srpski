@@ -173,6 +173,7 @@ function CevSheet({ store, onClose }) {
           <p className="font-display text-[17px] font-bold">{portion >= goal ? 'Цель дня есть' : `Сегодня ${portion} из ${goal}`}</p>
           <p className="text-[13px] text-muted">1 верный ответ — 1 чевап</p>
         </div>
+        {portion >= goal && <Mascot mood="cevap" size={64} className="ml-auto shrink-0" />}
       </div>
       <div className="mt-4 h-24 flex items-end gap-1 relative" aria-label="Чевапы за 2 недели">
         <span className="absolute inset-x-0 border-t-[1.5px] border-dashed border-accent/50" style={{ bottom: `${(goal / max) * 100}%` }} aria-hidden="true" />
@@ -199,6 +200,7 @@ function StreakSheet({ store, onClose }) {
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); const k = dayKey(d.getTime()); return { k, label: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][i], on: !!st.activity[k]?.answers, frozen: !!st.frozen?.[k], today: k === dayKey() }; });
   return (
     <Sheet title={`${s} ${plural(s, 'день', 'дня', 'дней')} подряд`} onClose={onClose}>
+      <div className="flex justify-center -mt-1 mb-3"><Mascot mood={offer ? 'oh' : s > 0 ? 'fire' : 'think'} size={88} /></div>
       <div className="flex justify-between" aria-label="Эта неделя">
         {week.map((d) => (
           <span key={d.k} className="flex flex-col items-center gap-1">

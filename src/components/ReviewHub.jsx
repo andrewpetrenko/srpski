@@ -42,7 +42,7 @@ export default function ReviewHub({ store, lessons, startReview, startWeak, star
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <Mascot mood="happy" size={52} />
+            <Mascot mood={all.length ? 'happy' : 'sleep'} size={52} />
             <p className="font-semibold text-[16px]">{all.length ? 'Всё повторено' : 'Пока пусто'}</p>
             {all.length > 0 && <span className="ml-auto text-[13px] text-muted">завтра: {forecast.tomorrow}</span>}
           </div>

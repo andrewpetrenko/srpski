@@ -4,115 +4,153 @@ import { X } from 'lucide-react';
 import { Sr, Rich, SpeakBtn, cx } from './ui.jsx';
 import { GOOSE_NAME, noteOfDay } from '../data/goose.js';
 
-// Гуле — гусь в шајкаче (сербская народная шапка). Оригинальный персонаж приложения.
+// Гуле — белый гусь в шајкаче (сербская народная шапка). Оригинальный персонаж приложения.
+// Простые формы и толстый тёмный контур: узнаётся и на 24 px. В профиль — один глаз.
 const INK = '#2A2340';
-const LINE = '#C9CEE0';
+const OR = '#FF9A1F';
+const OR2 = '#E07A0E';
+const HAT = '#6E7448';
+const SW = 5;
 
-const BEAK = {
-  happy: (
-    <>
-      <path d="M83 38 Q95 36 103 41 Q95 44 84 43 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M84 43 Q94 47 101 43 Q94 50 85 47 Z" fill="#F07E0E" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-    </>
-  ),
-  wow: (
-    <>
-      <path d="M83 36 Q95 31 104 35 Q95 40 84 41 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M84 45 Q96 50 103 54 Q93 55 84 49 Z" fill="#F07E0E" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M85 41 Q92 45 84 45 Z" fill="#B23A48" />
-    </>
-  ),
-  sad: (
-    <path d="M83 40 Q94 41 100 48 Q92 48 84 45 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-  ),
-  think: (
-    <path d="M83 39 Q95 38 102 42 Q94 46 84 45 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-  ),
+const BODY = 'M6 58C18 66 26 64 36 62C48 60 58 62 63 57C66 48 62 38 62 28C62 14 72 6 83 7C93 8 97 18 93 28C90 35 82 40 80 48C78 56 82 62 89 70C97 80 97 95 85 102C70 110 40 110 27 102C17 95 15 82 21 74C15 70 10 66 6 58Z';
+
+const line = { stroke: INK, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
+
+const EYES = {
+  dot: <circle cx="80" cy="21" r="4.2" fill={INK} />,
+  happy: <path d="M74 22q5-6 10 0" {...line} strokeWidth={SW} />,
+  wow: <><circle cx="79" cy="21" r="7" fill="#fff" stroke={INK} strokeWidth={SW - 1} /><circle cx="80" cy="21" r="3" fill={INK} /></>,
+  side: <><circle cx="78" cy="21" r="6.5" fill="#fff" stroke={INK} strokeWidth={SW - 1.5} /><circle cx="75" cy="20" r="3" fill={INK} /></>,
+  up: <><circle cx="79" cy="21" r="6.5" fill="#fff" stroke={INK} strokeWidth={SW - 1.5} /><circle cx="81" cy="18" r="3" fill={INK} /></>,
+  sleep: <path d="M74 20q5 5 10 0" {...line} strokeWidth={SW} />,
+  sad: <><circle cx="80" cy="23" r="4" fill={INK} /><path d="M73 14l12 3" {...line} strokeWidth={SW - 1} /></>,
+  angry: <><circle cx="80" cy="22" r="4.2" fill={INK} /><path d="M72 12l13 6" {...line} strokeWidth={SW} /></>,
+  wink: <path d="M74 21h10" {...line} strokeWidth={SW} />,
 };
 
-function Eyes({ mood }) {
-  // «косые» глаза разного размера — главный источник комичности
-  if (mood === 'happy') {
-    return (
-      <>
-        <path d="M61 34 Q65 29 69 34" stroke={INK} strokeWidth="3.2" fill="none" strokeLinecap="round" />
-        <path d="M73 33 Q77 28.5 81 33" stroke={INK} strokeWidth="3.2" fill="none" strokeLinecap="round" />
-      </>
-    );
-  }
-  const look = mood === 'think' ? [-1.5, -2] : mood === 'sad' ? [0, 1.5] : [1, 0];
-  return (
-    <>
-      <circle cx="65" cy="33" r={mood === 'wow' ? 7 : 6} fill="#fff" stroke={INK} strokeWidth="2" />
-      <circle cx="77" cy="32" r={mood === 'wow' ? 6 : 5} fill="#fff" stroke={INK} strokeWidth="2" />
-      <circle cx={66 + look[0]} cy={34 + look[1]} r="2.8" fill={INK} />
-      <circle cx={77.5 + look[0]} cy={32.5 + look[1]} r="2.4" fill={INK} />
-      {mood === 'sad' && (
-        <>
-          <path d="M59 29 L71 31" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M72 30 L82 28" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      )}
-    </>
-  );
-}
+const beakProps = { fill: OR, stroke: INK, strokeWidth: SW, strokeLinejoin: 'round' };
+const BEAKS = {
+  shut: <path d="M90 21Q112 20 120 27Q112 34 90 33Z" {...beakProps} />,
+  open: <><path d="M91 22L118 20L92 28Z" {...beakProps} /><path d="M92 31L113 40L91 36Z" {...beakProps} fill={OR2} /></>,
+  honk: <><path d="M91 20L122 12L93 27Z" {...beakProps} /><path d="M93 32L120 44L91 37Z" {...beakProps} fill={OR2} /></>,
+  down: <path d="M90 23Q110 26 116 34Q108 38 90 33Z" {...beakProps} />,
+};
 
-// Глаза-спиральки на время прыжка: крутятся в разные стороны
-function DizzyEyes() {
-  const spiral = (x, y, r) => `M${x} ${y} m-${r * 0.25} 0 a${r * 0.25} ${r * 0.25} 0 1 1 ${r * 0.5} 0 a${r * 0.5} ${r * 0.5} 0 1 1 -${r} 0 a${r * 0.75} ${r * 0.75} 0 1 1 ${r * 1.5} 0`;
-  return (
-    <>
-      <circle cx="65" cy="33" r="7" fill="#fff" stroke={INK} strokeWidth="2" />
-      <circle cx="77" cy="32" r="6" fill="#fff" stroke={INK} strokeWidth="2" />
-      <path className="goose-spin" d={spiral(65, 33, 6)} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      <path className="goose-spin-rev" d={spiral(77, 32, 5)} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
-    </>
-  );
+const Hat = ({ dx = 0, dy = 0, rot = -10, className }) => (
+  <g transform={`translate(${dx} ${dy}) rotate(${rot} 77 6)`} className={className}>
+    <path d="M61 10Q77 -4 93 10L89 15Q77 8 65 15Z" fill={HAT} stroke={INK} strokeWidth={SW - 1} strokeLinejoin="round" />
+  </g>
+);
+const Body = () => <path d={BODY} fill="#fff" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />;
+const Feet = () => <path d="M42 101L31 112H53ZM64 101L53 112H75Z" fill={OR} stroke={INK} strokeWidth={SW - 1.5} strokeLinejoin="round" />;
+const Wing = () => <path d="M30 80q18 14 40 0" {...line} strokeWidth={SW - 1} />;
+const WingWave = ({ className }) => <path className={className} d="M58 72C70 60 84 54 98 56C92 64 80 74 66 80Z" fill="#fff" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />;
+const WingUp = () => <path d="M40 72C26 62 18 46 22 30C34 40 48 54 56 68Z" fill="#fff" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />;
+const Shadow = ({ rx = 36 }) => <ellipse cx="54" cy="114" rx={rx} ry="4" fill="rgba(31,27,61,.12)" />;
+const Dashes = ({ d }) => <path d={d} {...line} strokeWidth="3.5" />;
+const Label = ({ x, y, size, fill = INK, rot = 0, children }) => (
+  <text x={x} y={y} fontSize={size} fontWeight="900" fill={fill} fontFamily="system-ui,sans-serif" textAnchor="middle" transform={`rotate(${rot} ${x} ${y})`}>{children}</text>
+);
+
+// Старые названия настроений → новые реакции
+const ALIAS = { wow: 'curious', sad: 'oh' };
+
+/** Реакции: happy, think, curious, hello, yay, hmm, ajde, honk, cevap, fire, oh, sleep */
+function Pose({ mood, big }) {
+  switch (mood) {
+    case 'hello':
+      return <><Shadow /><Body /><Feet /><WingWave className="g-wave" />{BEAKS.shut}{EYES.happy}<Hat /></>;
+    case 'yay':
+      return (
+        <>
+          <Shadow rx={28} />
+          <g className="g-jump"><g transform="translate(0 -10)"><Body /><Feet /><WingUp />{BEAKS.open}{EYES.happy}</g><Hat dx={8} dy={-22} rot={18} /></g>
+          <Dashes d="M100 2L108 -6M106 14L116 10M96 -6L98 -16" />
+        </>
+      );
+    case 'hmm':
+      return (
+        <>
+          <Shadow />
+          <g className="g-sway"><g transform="rotate(-6 60 100)"><Body /><Feet /><Wing />{BEAKS.shut}{EYES.side}<Hat dx={-2} rot={-18} /></g></g>
+          <Label x={108} y={4} size={22} fill="#2D6CDF">?</Label>
+        </>
+      );
+    case 'ajde':
+      return (
+        <>
+          <Shadow /><Body /><Feet /><WingWave className="g-wave" />{BEAKS.shut}{EYES.wink}<Hat rot={-4} />
+          {big && <Label x={20} y={30} size={15} fill="#2D6CDF" rot={-8}>ајде!</Label>}
+        </>
+      );
+    case 'honk':
+      return (
+        <>
+          <Shadow />
+          <g className="g-shake"><g transform="rotate(10 50 100)"><Body /><Feet /><Wing />{BEAKS.honk}{EYES.angry}<Hat dx={-2} dy={2} rot={-4} /></g></g>
+          <Dashes d="M110 -2L116 -8M114 10L122 8M112 22L120 26" />
+        </>
+      );
+    case 'cevap':
+      return (
+        <>
+          <Shadow /><Body /><Feet /><Wing />{BEAKS.shut}{EYES.happy}<Hat />
+          <rect x="108" y="23" width="22" height="9" rx="4.5" fill="#9A5B2E" stroke={INK} strokeWidth="3" />
+          {big && <Label x={30} y={24} size={13} fill="#9A5B2E">ммм</Label>}
+        </>
+      );
+    case 'fire':
+      return (
+        <>
+          <Shadow /><Body /><Feet /><Wing />{BEAKS.shut}{EYES.happy}<Hat rot={-20} />
+          <path className="g-flicker" d="M24 50c-8-10 2-16 0-26 8 6 12 12 10 20 4-2 4-6 4-8 6 8 4 18-4 20-4 2-8 0-10-6z" fill="#C8553D" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        </>
+      );
+    case 'think':
+      return (
+        <>
+          <Shadow /><Body /><Feet /><Wing />{BEAKS.shut}{EYES.up}<Hat />
+          <circle cx="106" cy="4" r="3.5" fill="#C9CEE0" /><circle cx="114" cy="-6" r="5" fill="#C9CEE0" />
+        </>
+      );
+    case 'curious':
+      return <><Shadow /><Body /><Feet /><Wing />{BEAKS.open}{EYES.wow}<Hat /></>;
+    case 'oh':
+      return (
+        <>
+          <Shadow />
+          <g transform="translate(2 4)"><Body /><Feet /><Wing />{BEAKS.down}{EYES.sad}</g>
+          <Hat dx={-2} dy={8} rot={6} />
+          <path d="M78 33q4 6 0 9q-4-3 0-9z" fill="#7CC3FF" stroke={INK} strokeWidth="2" />
+        </>
+      );
+    case 'sleep':
+      return (
+        <>
+          <Shadow />
+          <g className="g-breathe"><g transform="translate(0 12) rotate(-8 60 100)"><Body /><Wing />{BEAKS.down}{EYES.sleep}<Hat rot={0} /></g></g>
+          <Label x={104} y={6} size={13}>z</Label><Label x={114} y={-6} size={17}>z</Label>
+        </>
+      );
+    default: // happy
+      return <><Shadow /><Body /><Feet /><Wing />{BEAKS.shut}{EYES.happy}<Hat /></>;
+  }
 }
 
 export default function Mascot({ mood = 'happy', size = 96, className }) {
-  // Пасхалка: нажми на гуся — подпрыгнет, глаза закрутятся, скажет «га-га»
-  const [boing, setBoing] = useState(0);
+  // Пасхалка: нажми на гуся — «га-га-га!»
+  const [honk, setHonk] = useState(0);
   const timer = useRef(null);
   const poke = () => {
     sfx.honk();
     clearTimeout(timer.current);
-    setBoing((b) => b + 1);
-    timer.current = setTimeout(() => setBoing(0), 800);
+    setHonk((b) => b + 1);
+    timer.current = setTimeout(() => setHonk(0), 900);
   };
+  const m = honk ? 'honk' : ALIAS[mood] || mood;
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} style={{ overflow: 'visible' }} className={cx('cursor-pointer select-none [-webkit-tap-highlight-color:transparent]', className)} aria-hidden="true" onClick={poke}>
-      <ellipse cx="58" cy="114" rx="32" ry="4" fill="rgba(31,27,61,.10)" />
-      <g key={boing} className={boing ? 'goose-boing' : undefined}>
-      {/* лапы */}
-      <path d="M44 104 L38 112 L50 112 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M64 104 L58 112 L70 112 Z" fill="#FF9A1F" stroke="#D9700A" strokeWidth="2" strokeLinejoin="round" />
-      {/* хвост и тело */}
-      <path d="M28 86 L14 74 L22 92 Z" fill="#fff" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
-      <ellipse cx="56" cy="88" rx="34" ry="20" fill="#fff" stroke={LINE} strokeWidth="2" />
-      <path d="M36 86 Q50 74 70 84 Q58 98 38 94 Z" fill="#E8EBF5" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
-      {/* шея и голова */}
-      <path d="M62 82 Q56 62 62 44 L80 44 Q74 62 82 80 Z" fill="#fff" />
-      <path d="M62 82 Q56 62 62 44" stroke={LINE} strokeWidth="2" fill="none" />
-      <path d="M80 44 Q74 62 82 80" stroke={LINE} strokeWidth="2" fill="none" />
-      <circle cx="71" cy="36" r="16" fill="#fff" stroke={LINE} strokeWidth="2" />
-      {/* бабочка-галстук в цветах триколора */}
-      <path d="M64 58 L71 62 L64 66 Z" fill="#C6363C" />
-      <path d="M78 58 L71 62 L78 66 Z" fill="#0C4076" />
-      <circle cx="71" cy="62" r="2.2" fill="#F1F1F1" stroke={LINE} />
-      <circle cx="82" cy="44" r="3.5" fill="#F4A3A8" opacity=".7" />
-      {boing ? <DizzyEyes /> : <Eyes mood={mood} />}
-      {BEAK[boing ? 'wow' : mood] || BEAK.happy}
-      {mood === 'sad' && <path d="M58 40 q3 5 0 7 q-3 -2 0 -7z" fill="#7CC3FF" />}
-      {mood === 'think' && <circle cx="98" cy="22" r="3" fill="#C9CEE0" />}
-      {mood === 'think' && <circle cx="106" cy="14" r="4.5" fill="#C9CEE0" />}
-      {/* шајкача, набекрень */}
-      <g transform="translate(-1 -6) rotate(-12 71 22)">
-        <path d="M54 26 Q71 15 88 26 L85 31 Q71 25 57 31 Z" fill="#6E7448" stroke="#4E5330" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M58 25 Q63 12 71 18 Q79 12 84 25 Q71 20 58 25 Z" fill="#81885A" stroke="#4E5330" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M71 18 L71 23" stroke="#4E5330" strokeWidth="2" strokeLinecap="round" />
-      </g>
-      </g>
+      <g key={honk}><Pose mood={m} big={size >= 64} /></g>
     </svg>
   );
 }

@@ -9,7 +9,7 @@ export function WelcomeSheet({ onScratch, onTest }) {
   return (
     <Sheet title="Здраво!" onClose={onScratch}>
       <div className="flex items-center gap-3 mb-4">
-        <Mascot size={56} />
+        <Mascot mood="hello" size={56} />
         <p className="text-[16px] font-bold leading-snug">Ты уже знаешь немного сербский?</p>
       </div>
       <div className="flex flex-col gap-2">

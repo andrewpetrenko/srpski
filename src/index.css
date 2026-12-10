@@ -64,6 +64,20 @@ h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, san
 .goose-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: goose-spin .75s ease-in-out; }
 .goose-spin-rev { transform-box: fill-box; transform-origin: 50% 50%; animation: goose-spin .75s ease-in-out reverse; }
 @media (prefers-reduced-motion: reduce) { .goose-boing, .goose-spin, .goose-spin-rev { animation: none; } }
+/* реакции Гуле */
+@keyframes g-jump { 0%,100% { transform: translateY(0) } 15% { transform: translateY(4%) scale(1.04,.94) } 45% { transform: translateY(-12%) } 70% { transform: translateY(0) scale(1.03,.97) } }
+@keyframes g-sway { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-5deg) } }
+@keyframes g-shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-4%) } 40% { transform: translateX(4%) } 60% { transform: translateX(-3%) } 80% { transform: translateX(2%) } }
+@keyframes g-wave { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-16deg) } }
+@keyframes g-breathe { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.02,.97) } }
+@keyframes g-flicker { 0%,100% { transform: scale(1) rotate(0) } 33% { transform: scale(1.08,.94) rotate(-4deg) } 66% { transform: scale(.95,1.06) rotate(3deg) } }
+.g-jump { transform-box: fill-box; transform-origin: 50% 100%; animation: g-jump .8s cubic-bezier(.3,.7,.4,1) 2; }
+.g-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: g-sway 1.6s ease-in-out infinite; }
+.g-shake { transform-box: fill-box; transform-origin: 50% 100%; animation: g-shake .45s ease-in-out 2; }
+.g-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: g-wave .9s ease-in-out 3; }
+.g-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: g-breathe 3s ease-in-out infinite; }
+.g-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: g-flicker 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .g-jump, .g-sway, .g-shake, .g-wave, .g-breathe, .g-flicker { animation: none; } }
 @keyframes wiggle { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) } 75% { transform: rotate(6deg) } }
 .anim-pop { animation: pop .35s cubic-bezier(.2,.9,.3,1.3) both; }
 .anim-float { animation: floaty 2.4s ease-in-out infinite; }

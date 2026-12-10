@@ -217,7 +217,7 @@ export default function CityMap({ course, st, curLi, districts, restNames, onPla
                   <span className="w-[38px] h-[38px] rounded-full bg-map border-[2.5px] border-dashed border-line2 text-faint flex items-center justify-center"><Lock size={15} strokeWidth={2.8} /></span>
                 )}
               </button>
-              {isNow && <span className="absolute pointer-events-none" style={{ left: L_ ? n.x - 92 : n.x + 52, top: y - 80 }}><Mascot size={40} /></span>}
+              {isNow && <span className="absolute pointer-events-none" style={{ left: L_ ? n.x - 92 : n.x + 52, top: y - 80 }}><Mascot size={40} mood={new Date().getHours() < 6 ? 'sleep' : 'happy'} /></span>}
               <button type="button" tabIndex={-1} aria-hidden="true" disabled={!clickable} onClick={go}
                 className={cx('absolute flex flex-col rounded-xl px-2.5 py-1.5 max-w-[168px]', L_ ? 'text-left items-start' : 'text-right items-end',
                   sk ? 'border-[1.5px] border-dashed border-line2 bg-transparent' : 'bg-card/95 border-[1.5px] border-line shadow-sm')}
