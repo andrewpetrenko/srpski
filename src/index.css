@@ -77,6 +77,17 @@ h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, san
 .g-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: g-wave .9s ease-in-out 3; }
 .g-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: g-breathe 3s ease-in-out infinite; }
 .g-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: g-flicker 1.2s ease-in-out infinite; }
+@keyframes g-eyepop { 0% { transform: scale(.35) } 35% { transform: scale(1.25) translate(4%, -6%) } 55% { transform: scale(.92) } 75% { transform: scale(1.08) } 100% { transform: scale(1) } }
+@keyframes g-hatflip { 0% { transform: translateY(0) rotate(0) } 45% { transform: translateY(-120%) rotate(-200deg) } 70% { transform: translateY(-40%) rotate(-330deg) } 85% { transform: translateY(6%) rotate(-360deg) } 100% { transform: translateY(0) rotate(-360deg) } }
+@keyframes g-sneeze { 0%,20% { transform: rotate(0) } 45% { transform: rotate(-9deg) translateX(-3%) } 58% { transform: rotate(8deg) translateX(5%) } 75% { transform: rotate(-2deg) } 100% { transform: rotate(0) } }
+@keyframes g-puff { 0%,55% { opacity: 0; transform: scale(.3) } 65% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.5) translateX(10%) } }
+@keyframes g-feather { 0%,55% { opacity: 0; transform: translate(0, 0) rotate(0) } 62% { opacity: 1 } 100% { opacity: 0; transform: translate(-40%, -160%) rotate(-50deg) } }
+.g-eyepop { transform-box: fill-box; transform-origin: 30% 80%; animation: g-eyepop .7s cubic-bezier(.3,1.6,.5,1); }
+.g-hatflip { transform-box: fill-box; transform-origin: 50% 50%; animation: g-hatflip 1s cubic-bezier(.3,.6,.4,1); }
+.g-sneeze { transform-box: fill-box; transform-origin: 40% 100%; animation: g-sneeze 1.1s ease-in-out; }
+.g-puff { transform-box: fill-box; transform-origin: 0% 50%; animation: g-puff 1.2s ease-out forwards; opacity: 0; }
+.g-feather { transform-box: fill-box; transform-origin: 50% 50%; animation: g-feather 1.25s ease-out forwards; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .g-eyepop, .g-hatflip, .g-sneeze, .g-puff, .g-feather { animation: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .g-jump, .g-sway, .g-shake, .g-wave, .g-breathe, .g-flicker { animation: none; } }
 @keyframes wiggle { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) } 75% { transform: rotate(6deg) } }
 .anim-pop { animation: pop .35s cubic-bezier(.2,.9,.3,1.3) both; }

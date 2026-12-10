@@ -31,14 +31,14 @@ const EYES = {
 const beakProps = { fill: OR, stroke: INK, strokeWidth: SW, strokeLinejoin: 'round' };
 const BEAKS = {
   shut: <path d="M90 21Q112 20 120 27Q112 34 90 33Z" {...beakProps} />,
-  open: <><path d="M91 22L118 20L92 28Z" {...beakProps} /><path d="M92 31L113 40L91 36Z" {...beakProps} fill={OR2} /></>,
-  honk: <><path d="M91 20L122 12L93 27Z" {...beakProps} /><path d="M93 32L120 44L91 37Z" {...beakProps} fill={OR2} /></>,
+  open: <><path d="M90 17Q110 15 120 20L92 29Z" {...beakProps} strokeWidth={SW - 1.5} /><path d="M92 31L115 38Q106 44 90 39Z" {...beakProps} strokeWidth={SW - 1.5} fill={OR2} /></>,
+  honk: <><path d="M90 15Q110 9 122 12L92 28Z" {...beakProps} strokeWidth={SW - 1.5} /><path d="M92 31L120 42Q108 48 90 39Z" {...beakProps} strokeWidth={SW - 1.5} fill={OR2} /></>,
   down: <path d="M90 23Q110 26 116 34Q108 38 90 33Z" {...beakProps} />,
 };
 
 const Hat = ({ dx = 0, dy = 0, rot = -10, className }) => (
   <g transform={`translate(${dx} ${dy}) rotate(${rot} 77 6)`} className={className}>
-    <path d="M61 10Q77 -4 93 10L89 15Q77 8 65 15Z" fill={HAT} stroke={INK} strokeWidth={SW - 1} strokeLinejoin="round" />
+    <path d="M59 14Q60 1 77 -1Q94 1 95 14Q77 8 59 14Z" fill={HAT} stroke={INK} strokeWidth={SW - 1.5} strokeLinejoin="round" /><path d="M77 0V8" stroke={INK} strokeWidth={SW - 2.5} strokeLinecap="round" />
   </g>
 );
 const Body = () => <path d={BODY} fill="#fff" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />;
@@ -54,10 +54,48 @@ const Label = ({ x, y, size, fill = INK, rot = 0, children }) => (
 
 // Старые названия настроений → новые реакции
 const ALIAS = { wow: 'curious', sad: 'oh' };
+const POKES = [
+  { mood: 'pop', sound: 'boing', ms: 1000 },
+  { mood: 'hatflip', sound: 'whoosh', ms: 1100 },
+  { mood: 'sneeze', sound: 'sneeze', ms: 1300 },
+];
 
-/** Реакции: happy, think, curious, hello, yay, hmm, ajde, honk, cevap, fire, oh, sleep */
+/** Реакции: happy, think, curious, hello, yay, hmm, ajde, honk, cevap, fire, oh, sleep; по нажатию — pop, hatflip, sneeze */
 function Pose({ mood, big }) {
   switch (mood) {
+    case 'pop': // глаз выкатывается на пружинке, клюв нараспашку
+      return (
+        <>
+          <Shadow />
+          <g className="goose-boing"><Body /><Feet /><Wing />{BEAKS.open}
+            <g className="g-eyepop">
+              <circle cx="80" cy="18" r="13" fill="#fff" stroke={INK} strokeWidth={SW - 1} />
+              <circle cx="83" cy="19" r="3.4" fill={INK} />
+            </g>
+            <Hat dy={-8} rot={-24} />
+          </g>
+          <Dashes d="M64 2L58 -6M98 -4L104 -12M74 -8L74 -16" />
+        </>
+      );
+    case 'hatflip': // подбрасывает шапку, она делает сальто и падает обратно
+      return (
+        <>
+          <Shadow /><Body /><Feet /><Wing />{BEAKS.shut}{EYES.up}
+          <g className="g-hatflip"><Hat rot={-10} /></g>
+        </>
+      );
+    case 'sneeze': // набирает воздух… «апчхи!» — и летит пёрышко
+      return (
+        <>
+          <Shadow />
+          <g className="g-sneeze"><Body /><Feet /><Wing /><g className="g-sneeze-beak">{BEAKS.open}</g>
+            <path d="M73 17l9 4-9 4" {...line} strokeWidth={SW - 1} />
+            <Hat rot={-10} />
+          </g>
+          <g className="g-puff"><circle cx="124" cy="22" r="6" fill="#DDE3F0" /><circle cx="132" cy="14" r="4" fill="#DDE3F0" /><circle cx="133" cy="28" r="3.5" fill="#DDE3F0" /></g>
+          <path className="g-feather" d="M40 52c6-8 16-10 22-8-4 6-12 10-22 8zM41 52l18-6" fill="#fff" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+        </>
+      );
     case 'hello':
       return <><Shadow /><Body /><Feet /><WingWave className="g-wave" />{BEAKS.shut}{EYES.happy}<Hat /></>;
     case 'yay':
@@ -138,19 +176,21 @@ function Pose({ mood, big }) {
 }
 
 export default function Mascot({ mood = 'happy', size = 96, className }) {
-  // Пасхалка: нажми на гуся — «га-га-га!»
-  const [honk, setHonk] = useState(0);
+  // Пасхалка: нажми на гуся — по очереди: глаз выкатывается, шапка-сальто, «апчхи!»
+  const [poke, setPoke] = useState(null); // { k, act }
+  const n = useRef(0);
   const timer = useRef(null);
-  const poke = () => {
-    sfx.honk();
+  const onPoke = () => {
+    const act = POKES[n.current++ % POKES.length];
+    sfx[act.sound]?.();
     clearTimeout(timer.current);
-    setHonk((b) => b + 1);
-    timer.current = setTimeout(() => setHonk(0), 900);
+    setPoke({ k: n.current, act: act.mood });
+    timer.current = setTimeout(() => setPoke(null), act.ms);
   };
-  const m = honk ? 'honk' : ALIAS[mood] || mood;
+  const m = poke ? poke.act : ALIAS[mood] || mood;
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} style={{ overflow: 'visible' }} className={cx('cursor-pointer select-none [-webkit-tap-highlight-color:transparent]', className)} aria-hidden="true" onClick={poke}>
-      <g key={honk}><Pose mood={m} big={size >= 64} /></g>
+    <svg viewBox="0 0 120 120" width={size} height={size} style={{ overflow: 'visible' }} className={cx('cursor-pointer select-none [-webkit-tap-highlight-color:transparent]', className)} aria-hidden="true" onClick={onPoke}>
+      <g key={poke?.k || 0}><Pose mood={m} big={size >= 64} /></g>
     </svg>
   );
 }

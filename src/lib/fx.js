@@ -32,6 +32,27 @@ function honk(start) {
   o.start(t); o.stop(t + 0.22);
 }
 
+// плавный «вжух» по частоте
+function slide(f1, f2, start, dur, { type = 'sine', gain = 0.12 } = {}) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + start;
+  const o = c.createOscillator(); const g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+// шум для «апчхи»
+function hiss(start, dur, gain = 0.2, freq = 3000) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + start;
+  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+  const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(c.destination); src.start(t); src.stop(t + dur + 0.02);
+}
+
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch { /* */ } };
 
 export const sfx = {
@@ -40,6 +61,9 @@ export const sfx = {
   tap() { if (!enabled) return; tone(520, 0, 0.05, { type: 'triangle', gain: 0.06 }); },
   match() { if (!enabled) return; tone(988, 0, 0.1, { type: 'triangle', gain: 0.08 }); },
   honk() { if (!enabled) return; honk(0); honk(0.2); vibrate(15); },
+  boing() { if (!enabled) return; slide(260, 900, 0, 0.22, { type: 'sine', gain: 0.14 }); slide(900, 420, 0.2, 0.25, { type: 'sine', gain: 0.08 }); vibrate(12); },
+  whoosh() { if (!enabled) return; slide(380, 1400, 0, 0.3, { type: 'triangle', gain: 0.07 }); slide(1400, 500, 0.45, 0.25, { type: 'triangle', gain: 0.06 }); tone(660, 0.8, 0.08, { type: 'triangle', gain: 0.08 }); },
+  sneeze() { if (!enabled) return; slide(500, 900, 0, 0.25, { type: 'sine', gain: 0.06 }); hiss(0.32, 0.22, 0.25, 2600); vibrate([0, 320, 25]); },
   done() { if (!enabled) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, { type: 'triangle', gain: 0.1 })); vibrate([20, 60, 20]); },
 };
 
