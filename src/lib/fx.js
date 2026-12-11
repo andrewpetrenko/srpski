@@ -56,7 +56,20 @@ function hiss(start, dur, gain = 0.2, freq = 3000) {
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch { /* */ } };
 
 export const sfx = {
-  correct() { if (!enabled) return; tone(784, 0, 0.12, { type: 'triangle' }); tone(1175, 0.09, 0.22, { type: 'triangle' }); vibrate(20); },
+  // верный ответ: с каждым ответом подряд — чуть выше по тону (до октавы), ощущение разгона
+  correct(combo = 1) {
+    if (!enabled) return;
+    const k = Math.pow(2, Math.min(Math.max(combo - 1, 0), 12) / 12);
+    tone(784 * k, 0, 0.12, { type: 'triangle' }); tone(1175 * k, 0.09, 0.22, { type: 'triangle' }); vibrate(combo >= 5 ? 30 : 20);
+  },
+  // рубеж серии (5, 10, 15…): короткое арпеджио
+  combo(n) {
+    if (!enabled) return;
+    const base = n >= 10 ? 659 : 523;
+    [1, 1.26, 1.5, 2].forEach((m, i) => tone(base * m, 0.18 + i * 0.07, 0.18, { type: 'triangle', gain: 0.09 }));
+    vibrate(n >= 10 ? [25, 50, 25, 50, 40] : [25, 50, 35]);
+  },
+  tick() { if (!enabled) return; tone(1320, 0, 0.03, { type: 'triangle', gain: 0.035 }); },
   wrong() { if (!enabled) return; tone(233, 0, 0.18, { type: 'sawtooth', gain: 0.05 }); tone(185, 0.12, 0.25, { type: 'sawtooth', gain: 0.05 }); vibrate([30, 40, 30]); },
   tap() { if (!enabled) return; tone(520, 0, 0.05, { type: 'triangle', gain: 0.06 }); },
   match() { if (!enabled) return; tone(988, 0, 0.1, { type: 'triangle', gain: 0.08 }); },
@@ -68,7 +81,7 @@ export const sfx = {
 };
 
 /** Конфетти на canvas поверх экрана */
-export function confetti(durationMs = 2600) {
+export function confetti(durationMs = 2600, { count = 140, y = 0.35 } = {}) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas');
   Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: 60 });
@@ -77,8 +90,8 @@ export function confetti(durationMs = 2600) {
   const W = (cv.width = innerWidth * dpr), H = (cv.height = innerHeight * dpr);
   const g = cv.getContext('2d');
   const colors = ['#2D6CDF', '#E0A526', '#4E8A5B', '#C8553D', '#2D6CDF', '#E0A526', '#22C3E6'];
-  const parts = Array.from({ length: 140 }, () => ({
-    x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35,
+  const parts = Array.from({ length: count }, () => ({
+    x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * y,
     vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr,
     w: (6 + Math.random() * 6) * dpr, h: (8 + Math.random() * 8) * dpr,
     r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, c: colors[Math.floor(Math.random() * colors.length)],

@@ -50,7 +50,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
   const [idx, setIdx] = useState(0);
   const [fb, setFb] = useState(null);       // { ok, status, body, speak }
   const [action, setAction] = useState(null); // { label, disabled, onClick, secondary }
-  const [stats, setStats] = useState({ graded: 0, correct: 0, mistakes: [] });
+  const [stats, setStats] = useState({ graded: 0, correct: 0, mistakes: [], best: 0 });
   const [combo, setCombo] = useState(0);
   const [confirmExit, setConfirmExit] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -108,13 +108,17 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
         graded: s.graded + 1,
         correct: s.correct + (ok ? 1 : 0),
         mistakes: ok ? s.mistakes : [...s.mistakes, { task: t, correct: info.correctText }],
+        best: Math.max(s.best || 0, ok ? combo + 1 : 0),
       }));
     }
     if (!ok && !t.retry && !t.placement) setQueue((q) => (q.filter((x) => x.retry).length < MAX_RETRY ? [...q, { ...t, retry: true }] : q));
-    if (ok) sfx.correct(); else sfx.wrong();
     const nextCombo = ok ? combo + 1 : 0;
+    if (ok) sfx.correct(nextCombo); else sfx.wrong();
+    // рубежи серии: 5 — огонёк и арпеджио, 10, 15… — ещё и конфетти
+    const milestone = ok && nextCombo >= 5 && nextCombo % 5 === 0;
+    if (milestone) { sfx.combo(nextCombo); if (nextCombo >= 10) confetti(1400, { count: 70, y: 0.75 }); }
     setCombo(nextCombo);
-    setFb({ ok, combo: nextCombo, xp: ok && !t.retry ? XP_CORRECT : 0, status: info.status || (ok ? 'correct' : 'wrong'), again: !!t.retry, body: info.body, speak: info.speak, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+    setFb({ ok, combo: nextCombo, milestone, xp: ok && !t.retry ? XP_CORRECT : 0, status: info.status || (ok ? 'correct' : 'wrong'), again: !!t.retry, body: info.body, speak: info.speak, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
   }, [queue, idx, store, combo]);
 
   // клавиатура: Enter — главное действие
@@ -157,7 +161,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
             <div className="absolute -right-0.5 w-3.5 h-3.5 rounded-[4px] rotate-45 bg-night" />
           </div>
           {!finished && <span className="text-[12.5px] font-bold text-muted tabular-nums min-w-[34px] text-right">{Math.min(idx + 1, queue.length)}/{queue.length}</span>}
-          {!finished && combo >= 3 && <span key={combo} className="anim-pop inline-flex items-center h-7 px-2 rounded-lg bg-gold-soft text-gold-ink text-[12px] font-extrabold whitespace-nowrap">подряд {combo}</span>}
+          {!finished && combo >= 3 && <ComboBadge key={combo} n={combo} small />}
           {!finished && task?.retry && combo < 3 && <span className="text-[12px] font-extrabold text-warn-ink bg-warn-soft rounded-full px-2.5 py-1 whitespace-nowrap">ещё попытка</span>}
         </div>
       </div>
@@ -606,7 +610,7 @@ function Choice({ task, locked, grade, setAction }) {
               className={cx('chunk chunk-press flex items-center gap-3 w-full text-left rounded-2xl px-4 min-h-[60px] py-2.5 text-[18px] group-data-[compact]:min-h-[48px] group-data-[compact]:py-1.5 group-data-[compact]:text-[16px] group-data-[tiny]:min-h-[42px] group-data-[tiny]:py-1 font-bold transition-colors',
                 state === 'idle' && 'bg-card hover:bg-paper',
                 state === 'sel' && '!border-accent bg-accent-soft text-accent-ink',
-                state === 'ok' && '!border-ok bg-ok-soft text-ok-ink',
+                state === 'ok' && '!border-ok bg-ok-soft text-ok-ink anim-jelly',
                 state === 'bad' && '!border-err bg-err-soft text-err-ink anim-wiggle',
                 state === 'dim' && 'bg-card opacity-50 group-data-[tiny]:hidden')}
             >
@@ -967,6 +971,20 @@ function Analysis({ res, item, kind, lat, hideUser }) {
   );
 }
 
+// слова для рубежей серии: 5, 10, 15, 20+
+const COMBO_WORDS = ['Серија!', 'Бомба!', 'Ватра!', 'Легенда!'];
+
+/** Бейдж серии: 3–4 — золотой, 5–9 — оранжевый с огоньком, 10+ — красный, горит */
+function ComboBadge({ n, small }) {
+  const hot = n >= 10, warm = n >= 5;
+  return (
+    <span className={cx('anim-pop inline-flex items-center gap-1 rounded-lg font-extrabold whitespace-nowrap', small ? 'h-7 px-2 text-[12px]' : 'h-7 px-2 text-[12.5px]',
+      hot ? 'bg-[#C8553D] text-white shadow-[0_0_0_3px_rgba(200,85,61,.25)]' : warm ? 'bg-[#FFE2C2] text-[#A4481A]' : 'bg-gold-soft text-gold-ink')}>
+      {warm && <Flame size={small ? 13 : 14} strokeWidth={2.8} className={hot ? 'anim-flicker' : ''} />}подряд {n}
+    </span>
+  );
+}
+
 const FB_STYLE = {
   correct: { bg: 'bg-ok-soft border-ok/40', text: 'text-ok-ink', btn: 'ok' },
   diacritics: { bg: 'bg-warn-soft border-warn/40', text: 'text-warn-ink', btn: 'warn', stamp: 'Почти!', title: 'Проверь диакритику' },
@@ -981,13 +999,13 @@ function FeedbackSheet({ fb, onNext }) {
     <div className={cx('shrink-0 border-t-2 animate-[slideup_.22s_cubic-bezier(.2,.9,.3,1.2)]', st.bg)} role="status" aria-live="polite">
       <div className="max-w-xl mx-auto px-4 pt-4 pb-[max(14px,env(safe-area-inset-bottom))] group-data-[compact]:pt-2.5 group-data-[compact]:pb-[max(8px,env(safe-area-inset-bottom))]">
         <div className="flex items-start gap-3">
-          <Mascot key={fb.status + (fb.ok ? 1 : 0)} mood={fb.ok ? 'yay' : fb.status === 'reveal' ? 'think' : fb.status === 'wrong' ? 'ajde' : 'hmm'} size={44} className="shrink-0 -ml-1 mt-0.5 group-data-[compact]:hidden" />
+          <Mascot key={fb.status + (fb.ok ? 1 : 0)} mood={fb.milestone ? 'fire' : fb.ok ? 'yay' : fb.status === 'reveal' ? 'think' : fb.status === 'wrong' ? 'ajde' : 'hmm'} size={44} className="shrink-0 -ml-1 mt-0.5 group-data-[compact]:hidden" />
           <div className="flex-1 min-w-0 max-h-[36vh] group-data-[tiny]:max-h-[22vh] overflow-y-auto">
             <div className="flex items-center gap-2.5 flex-wrap min-h-[44px] pl-2 group-data-[compact]:min-h-9">
-              <span className={cx('anim-pop inline-block -rotate-[3deg] border-[3px] border-current rounded-[10px] px-2.5 py-0.5 font-display text-[18px] font-extrabold uppercase leading-tight group-data-[compact]:text-[16px]', st.text)}>{fb.ok ? fb.praise : st.stamp}</span>
+              <span className={cx('anim-pop inline-block -rotate-[3deg] border-[3px] border-current rounded-[10px] px-2.5 py-0.5 font-display text-[18px] font-extrabold uppercase leading-tight group-data-[compact]:text-[16px]', fb.milestone ? 'text-[#C8553D] anim-jelly' : st.text)}>{fb.milestone ? COMBO_WORDS[Math.min(Math.floor(fb.combo / 5) - 1, COMBO_WORDS.length - 1)] : fb.ok ? fb.praise : st.stamp}</span>
               {!fb.ok && <span className={cx('text-[14.5px] font-bold', st.text)}>{fb.status === 'wrong' && fb.again ? 'Вернёмся к этому в повторении' : st.title}</span>}
-              {fb.xp > 0 && <span className="anim-pop inline-flex items-center gap-1 text-[14px] font-extrabold text-gold-ink"><Cevap size={18} />+{fb.xp}</span>}
-              {fb.ok && fb.combo >= 3 && <span className="anim-pop inline-flex items-center h-7 px-2 rounded-lg bg-gold-soft text-gold-ink text-[12.5px] font-extrabold">подряд {fb.combo}</span>}
+              {fb.xp > 0 && <span className="relative inline-flex items-center gap-1 text-[14px] font-extrabold text-gold-ink anim-pop"><Cevap size={18} />+{fb.xp}<span aria-hidden className="absolute left-1 -top-1 font-display text-[18px] text-gold-ink anim-floatup">+{fb.xp}</span></span>}
+              {fb.ok && fb.combo >= 3 && <ComboBadge n={fb.combo} />}
             </div>
             {fb.body && <div className="mt-1 mb-1 font-semibold">{fb.body}</div>}
           </div>
@@ -1025,12 +1043,28 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
   const goal = todayGoal(store.state);
   const portion = store.state.activity[dayKey()]?.xp || 0;
   const [shown, setShown] = useState(0);
+  const [accShown, setAccShown] = useState(0);
+  const perfect = !!unitId && acc === 1 && stats.graded > 0;
 
+  // финал по шагам: точность «набегает» с тиканьем, потом награда, потом конфетти
   useEffect(() => {
-    if (pass) { sfx.done(); confetti(); }
-    let v = 0; const step = Math.max(1, Math.round(xp / 25));
-    const id = setInterval(() => { v = Math.min(xp, v + step); setShown(v); if (v >= xp) clearInterval(id); }, 30);
-    return () => clearInterval(id);
+    const target = Math.round(acc * 100);
+    let a = 0, v = 0, n = 0;
+    const t0 = setTimeout(() => {
+      const id = setInterval(() => {
+        a = Math.min(target, a + Math.max(1, Math.round(target / 22)));
+        setAccShown(a);
+        if (n++ % 2 === 0) sfx.tick();
+        if (a >= target) {
+          clearInterval(id);
+          const id2 = setInterval(() => { v = Math.min(xp, v + Math.max(1, Math.round(xp / 18))); setShown(v); if (v >= xp) { clearInterval(id2); if (pass) { sfx.done(); confetti(); } } }, 35);
+          timers.push(id2);
+        }
+      }, 32);
+      timers.push(id);
+    }, 450);
+    const timers = [t0];
+    return () => timers.forEach((x) => { clearTimeout(x); clearInterval(x); });
   }, []); // eslint-disable-line
 
   const title = !unitId ? 'Повторение готово!' : acc === 1 ? 'Без единой ошибки!' : pass ? 'Шаг пройден!' : 'Почти! Ещё раз';
@@ -1042,10 +1076,16 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
       <h2 className="font-display text-[26px] font-extrabold leading-tight mt-2">{title}</h2>
 
       <div className="grid grid-cols-3 gap-2.5 mt-6">
-        <Stat color="gold" icon={<Cevap size={20} />} value={`+${shown}`} label={`${portion}/${goal} сегодня`} />
-        <Stat color={pass ? 'ok' : 'warn'} icon={<Target size={18} strokeWidth={2.8} />} value={`${Math.round(acc * 100)}%`} label="точность" />
-        <Stat color="accent" icon={<Clock size={18} strokeWidth={2.8} />} value={`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`} label="время" />
+        <Stat delay={0.15} color={pass ? 'ok' : 'warn'} icon={<Target size={18} strokeWidth={2.8} />} value={`${accShown}%`} label="точность" />
+        <Stat delay={0.3} color="gold" icon={<Cevap size={20} />} value={`+${shown}`} label={`${portion}/${goal} сегодня`} />
+        <Stat delay={0.45} color="accent" icon={<Clock size={18} strokeWidth={2.8} />} value={`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`} label="время" />
       </div>
+      {(perfect || stats.best >= 3) && (
+        <div className="flex flex-wrap justify-center gap-2 mt-3">
+          {perfect && <span className="anim-rise shine inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gold text-white font-extrabold text-[14.5px]" style={{ animationDelay: '1.4s' }}><Sparkles size={16} strokeWidth={2.6} />Без единой ошибки · +{XP_PERFECT}</span>}
+          {stats.best >= 3 && <span className="anim-rise inline-flex" style={{ animationDelay: '1.6s' }}><ComboBadge n={stats.best} /><span className="sr-only"> — лучшая серия</span></span>}
+        </div>
+      )}
 
 
       {pass && unitId && levelForExam(unitId) && <LevelUp level={levelForExam(unitId)} />}
@@ -1102,9 +1142,9 @@ export function CanDo({ goals, lessonId, store, dark }) {
 const STAT_C = {
   gold: 'border-gold bg-gold-soft text-gold-ink', ok: 'border-ok bg-ok-soft text-ok-ink', warn: 'border-warn bg-warn-soft text-warn-ink', accent: 'border-accent bg-accent-soft text-accent-ink',
 };
-function Stat({ icon, value, label, color }) {
+function Stat({ icon, value, label, color, delay = 0 }) {
   return (
-    <div className={cx('rounded-2xl border-[1.5px] py-3 anim-pop', STAT_C[color])}>
+    <div className={cx('rounded-2xl border-[1.5px] py-3 anim-rise', STAT_C[color])} style={{ animationDelay: `${delay}s` }}>
       <div className="flex items-center justify-center gap-1">{icon}</div>
       <p className="font-display text-[20px] font-bold tabular-nums mt-0.5 text-ink">{value}</p>
       <p className="text-[12.5px] font-extrabold uppercase tracking-wide">{label}</p>
