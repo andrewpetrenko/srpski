@@ -122,6 +122,14 @@ export default function App() {
     store.migrateUnits('split6', ids);
   }, []); // eslint-disable-line
 
+  // в уроке 1 появился шаг «Страны»: если урок уже пройден — засчитываем (слова доступны в повторении и словаре)
+  useEffect(() => {
+    if (st.countries1) return;
+    const l1 = course.lessons.find((x) => x.lesson.id === 'l1');
+    const done = st.units['l1:final']?.done;
+    store.migrateUnits('countries1', done && l1 ? l1.units.filter((u) => u.type === 'words' && u.words.some((w) => ['w70', 'w77'].includes(w))).map((u) => u.id) : []);
+  }, []); // eslint-disable-line
+
   // истории появились в уже пройденных уроках: засчитываем, чтобы урок не стал «недопройденным» (читать можно на полке)
   useEffect(() => {
     if (st.stories1) return;
