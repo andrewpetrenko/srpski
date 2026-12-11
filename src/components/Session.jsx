@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LevelUp } from './Levels.jsx';
 import { levelForExam } from '../lib/levels.js';
-import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle } from 'lucide-react';
+import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle, BookOpenText } from 'lucide-react';
 import Mascot, { MascotSays } from './Mascot.jsx';
 import { sfx, confetti } from '../lib/fx.js';
 import { XP_CORRECT, XP_FINISH, XP_PERFECT } from '../lib/game.js';
@@ -9,7 +9,8 @@ import { Sr, Rich, SpeakBtn, Button, LetterPad, cx, useScript, letter } from './
 import { GrammarCard } from './Grammar.jsx';
 import { DialogLines } from './Dialog.jsx';
 import { StoryReader } from './Story.jsx';
-import { evaluate } from '../lib/check.js';
+import { evaluate, normalize, strip } from '../lib/check.js';
+import { toCyr } from '../lib/mywords.js';
 import { toLatin } from '../lib/translit.js';
 import { speak, speakQueue } from '../lib/speech.js';
 import { dayKey } from '../lib/srs.js';
@@ -187,6 +188,7 @@ function TaskView(props) {
   const { task } = props;
   switch (task.type) {
     case 'intro': return <Intro {...props} />;
+    case 'context': return <Context {...props} />;
     case 'rule': return <Rule {...props} />;
     case 'dialog': return <DialogRead {...props} />;
     case 'story': return <StoryTask {...props} />;
@@ -204,6 +206,52 @@ function TaskView(props) {
 const Ask = ({ children, icon }) => (
   <p className="flex items-center gap-1.5 text-[22px] font-black leading-tight mb-5 group-data-[compact]:text-[18px] group-data-[compact]:mb-3 group-data-[tiny]:text-[16px] group-data-[tiny]:mb-2">{icon}{children}</p>
 );
+
+// ---------- слова в тексте ----------
+// после карточек: все примеры шага подряд, новые слова выделены — сначала увидеть, потом отвечать
+const ctxKey = (t) => strip(normalize(toCyr(t)));
+const ctxStem = (k) => (k.length > 5 ? k.slice(0, -2) : k.length > 3 ? k.slice(0, -1) : k);
+function Highlight({ text, targets }) {
+  const parts = text.split(/([\p{L}]+)/u);
+  return <>{parts.map((p, i) => {
+    const k = ctxKey(p);
+    const hit = k.length > 1 && targets.some((t) => t === k || (k.length > 3 && ctxStem(t) === ctxStem(k)));
+    return hit ? <b key={i} className="text-accent-ink bg-accent-soft rounded px-0.5"><Sr text={p} hl={false} /></b> : <Sr key={i} text={p} hl={false} />;
+  })}</>;
+}
+function Context({ task, next, setAction }) {
+  const [playing, setPlaying] = useState(-1);
+  const stop = useRef(null);
+  const targets = task.words.flatMap((w) => (w.sr.match(/[\p{L}]+/gu) || []).map(ctxKey)).filter((k) => k.length > 1);
+  useEffect(() => { setAction({ label: 'Дальше — проверим', onClick: next }); return () => stop.current?.(); }, []); // eslint-disable-line
+  const playAll = () => {
+    stop.current?.();
+    if (playing >= 0) { setPlaying(-1); return; }
+    stop.current = speakQueue(task.words.map((w) => w.ex.sr), (k) => setPlaying(k));
+  };
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-1">
+        <span className="px-3 py-1.5 rounded-xl bg-violet-soft text-violet-ink text-[14px] font-black inline-flex items-center gap-1.5"><BookOpenText size={16} /> Слова в тексте</span>
+        <button onClick={playAll} className={cx('ml-auto h-10 px-3 rounded-xl inline-flex items-center gap-1.5 font-extrabold text-[14px] text-white btn3d [--sh:#1E4FA8]', playing >= 0 ? 'bg-err' : 'bg-accent')}>
+          {playing >= 0 ? <><X size={17} strokeWidth={3} />Стоп</> : <><Volume2 size={17} strokeWidth={2.6} />Всё подряд</>}
+        </button>
+      </div>
+      <p className="text-[14.5px] text-muted mb-4 group-data-[compact]:mb-2">Прочитай фразы с новыми словами — дальше будут вопросы по ним</p>
+      <div className="space-y-2.5 group-data-[compact]:space-y-1.5">
+        {task.words.map((w, i) => (
+          <div key={w.id} className={cx('flex items-start gap-2 rounded-2xl bg-card chunk px-4 py-3 group-data-[compact]:py-2 transition-colors', playing === i && '!border-accent')}>
+            <div className="flex-1 min-w-0">
+              <p className="text-[17px] group-data-[compact]:text-[15.5px] font-semibold leading-snug"><Highlight text={w.ex.sr} targets={targets} /></p>
+              <p className="text-[14px] text-muted leading-snug mt-0.5">{w.ex.ru}</p>
+            </div>
+            <SpeakBtn text={w.ex.sr} size={16} className="w-8 h-8 shrink-0" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ---------- знакомство ----------
 

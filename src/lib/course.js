@@ -236,7 +236,13 @@ export function buildSession(unit, lesson, st, opts = {}) {
   if (unit.type === 'words') {
     const ws = unit.words.map((id) => lesson.vocab.find((w) => w.id === id)).filter(Boolean);
     // ≈12 заданий + карточки новых слов: шаг на 4–5 минут
-    ws.forEach((w) => { if (!seen[keyWord(lesson, w)]) tasks.push({ type: 'intro', key: keyWord(lesson, w), lessonId: lesson.id, word: w }); });
+    // 1) знакомство: карточки всех слов шага, которые ещё не выучены (а не только «никогда не показанных»)
+    const fresh = ws.filter((w) => (st.srs?.[keyWord(lesson, w)]?.box ?? 0) < 2);
+    fresh.forEach((w) => tasks.push({ type: 'intro', key: keyWord(lesson, w), lessonId: lesson.id, word: w }));
+    // 2) слова в тексте: примеры со всеми словами шага подряд — увидеть их в живых фразах до опроса
+    const ctx = ws.filter((w) => w.ex);
+    if (fresh.length && ctx.length >= 2) tasks.push({ type: 'context', lessonId: lesson.id, words: ctx });
+    // 3) опрос: сначала узнавание, потом воспроизведение
     shuffle(ws).forEach((w) => tasks.push(wordChoice(lesson, w, 'sr')));
     if (ws.length >= 3) tasks.push({ type: 'match', lessonId: lesson.id, pairs: ws.map((w) => ({ id: w.id, sr: w.sr, ru: w.ru })) });
     const exw = sample(ws.filter((w) => w.ex), 1)[0];
@@ -350,7 +356,7 @@ export function buildSession(unit, lesson, st, opts = {}) {
     return shuffle(tasks);
   }
 
-  return tasks.filter(Boolean);
+  return (unit.type === 'final' || unit.type === 'check') ? withIntros(tasks.filter(Boolean), opts.lessons || [lesson], st) : tasks.filter(Boolean);
 }
 
 // ---------- тест на уровень ----------
@@ -371,6 +377,25 @@ export function buildPlacement(ls, opts = {}) {
 // ---------- повторение ----------
 
 /** Восстанавливает задание по ключу; тип задания зависит от прочности знания */
+/** Страховка: если в сессии попалось слово, карточку которого человек ещё не видел, — сначала показываем карточку */
+export function withIntros(tasks, lessons, st) {
+  const seen = st.seen || {};
+  const done = new Set();
+  const out = [];
+  for (const t of tasks) {
+    const k = t?.key;
+    if (k && k.startsWith('w:') && !seen[k] && !done.has(k) && t.type !== 'intro') {
+      const [, lid, wid] = k.split(':');
+      const l = lessons.find((x) => x.id === lid);
+      const w = l?.vocab.find((x) => x.id === wid);
+      if (w) out.push({ type: 'intro', key: k, lessonId: lid, word: w });
+    }
+    if (k) done.add(k);
+    out.push(t);
+  }
+  return out;
+}
+
 export function taskForKey(key, lessons, st, opts = {}) {
   const [kind, lid, a, b] = key.split(':');
   const lesson = lessons.find((l) => l.id === lid);

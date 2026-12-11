@@ -11,7 +11,7 @@ import Mascot from './components/Mascot.jsx';
 import ProfileModal from './components/Profile.jsx';
 import { useStore } from './lib/store.js';
 import { voiceStatus } from './lib/speech.js';
-import { buildUnits, wordSplit, buildSession, taskForKey, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
+import { buildUnits, wordSplit, buildSession, taskForKey, withIntros, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
 import { LEVELS } from './lib/levels.js';
 import { canListen } from './lib/listen.js';
 import { WelcomeSheet, PlacementResult } from './components/Placement.jsx';
@@ -196,7 +196,7 @@ export default function App() {
   const nb = { add: (w) => setWordSheet({ word: w || null }), edit: (w) => setWordSheet({ word: w }), photo: (f) => setPhotoFile(f) };
 
   const startKeys = (keys, title) => {
-    const tasks = shuffle(keys).map((k) => taskForKey(k, allLessons, st, { voice: hasVoice() })).filter(Boolean).slice(0, 20);
+    const tasks = withIntros(shuffle(keys).map((k) => taskForKey(k, allLessons, st, { voice: hasVoice() })).filter(Boolean).slice(0, 20), allLessons, st);
     if (tasks.length) setSession({ id: Date.now(), unit: null, title, tasks });
   };
   const startReview = () => startKeys(dueKeys(st).slice(0, 20), 'Повторение');
