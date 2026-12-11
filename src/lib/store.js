@@ -74,6 +74,7 @@ export function useStore() {
     setGoal: (goal) => update((s) => { s.goal = goal; return s; }),
     setSound: (v) => update((s) => { s.sound = v; return s; }),
     setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
+    setListenOff: (until) => update((s) => { s.listenOffUntil = until; return s; }),
     setPlacementAsked: () => update((s) => { s.placementAsked = true; return s; }),
     /** Тест на уровень: засчитать юниты уровня и поставить слова в повторение на среднюю ступень */
     placeLevel: (levelId, unitIds, wordKeys, acc) => update((s) => {

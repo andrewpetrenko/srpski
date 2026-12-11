@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LevelUp } from './Levels.jsx';
 import { levelForExam } from '../lib/levels.js';
-import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle, BookOpenText } from 'lucide-react';
+import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle, BookOpenText, VolumeX } from 'lucide-react';
 import Mascot, { MascotSays } from './Mascot.jsx';
 import { sfx, confetti } from '../lib/fx.js';
 import { XP_CORRECT, XP_FINISH, XP_PERFECT } from '../lib/game.js';
@@ -59,6 +59,26 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
   const task = queue[idx];
   const vbox = useViewportBox();
   const firstAttemptTotal = useMemo(() => tasks.filter((t) => GRADED.has(t.type)).length, [tasks]);
+
+  // «Не могу слушать»: убираем задания на слух до конца сессии и выключаем их на час
+  const [qv, setQv] = useState(0);
+  const cantListen = useCallback(() => {
+    const cur = queue[idx];
+    store.setListenOff(Date.now() + 60 * 60 * 1000);
+    setFb(null);
+    setAction(null);
+    gradedIdx.current = -1;
+    const rest = queue.slice(idx + 1).filter((t) => !isAudioTask(t));
+    if (cur?.type === 'listen') {
+      // диалог на слух → сначала показываем текст диалога, потом вопросы
+      const di = rest.findIndex((t) => t.type === 'dialog');
+      if (di > 0) rest.unshift(...rest.splice(di, 1));
+    }
+    const nq = [...queue.slice(0, idx), ...rest];
+    setQueue(nq);
+    setQv((v) => v + 1);
+    if (idx >= nq.length) setFinished(true);
+  }, [queue, idx, store]);
 
   const next = useCallback(() => {
     setFb(null);
@@ -151,7 +171,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
               onClose={onClose} nextUnit={nextUnit} onNextUnit={onNextUnit} onRetry={onRetry} unitId={unitId} goals={goals} lessonId={lessonId}
             />
           ) : task ? (
-            <TaskView key={idx} task={task} locked={!!fb} grade={grade} next={next} setAction={setAction} store={store} />
+            <CantListenCtx.Provider value={fb ? null : cantListen}><TaskView key={`${idx}-${qv}`} task={task} locked={!!fb} grade={grade} next={next} setAction={setAction} store={store} /></CantListenCtx.Provider>
           ) : null}
         </div>
       </div>
@@ -363,6 +383,7 @@ function ListenDialog({ task, next, setAction }) {
           <Turtle size={18} strokeWidth={2.4} /> Медленно
         </button>
       </div>
+      <CantListen />
       <div className="space-y-2.5 group-data-[compact]:space-y-1.5" aria-hidden>
         {lines.map((l) => (
           <div key={l.i} className={cx('flex', l.s && sides[l.s] === 'right' ? 'justify-end' : 'justify-start')}>
@@ -472,16 +493,36 @@ function VoiceReply({ task, next, setAction, store }) {
 
 // ---------- выбор ----------
 
+const CantListenCtx = React.createContext(null);
+const isAudioTask = (t) => t && ((t.type === 'choice' && t.prompt?.audio) || (t.type === 'type' && t.kind === 'dictation') || t.type === 'listen');
+
+/** Кнопка под заданием на слух: пропустить и выключить такие задания на час */
+function CantListen() {
+  const cant = React.useContext(CantListenCtx);
+  if (!cant) return null;
+  return (
+    <div className="text-center mt-1 mb-3">
+      <button type="button" onClick={cant} className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-[14.5px] font-bold text-muted hover:bg-ink/[.05]">
+        <VolumeX size={17} /> Не могу слушать
+      </button>
+      <p className="text-[12px] text-faint -mt-1">задания на слух выключатся на час</p>
+    </div>
+  );
+}
+
 function Prompt({ p, forceLatin }) {
   const script = useScript();
   useEffect(() => { if (p.audio) { const t = setTimeout(() => speak(p.audio), 300); return () => clearTimeout(t); } }, []); // eslint-disable-line
   if (p.audio) {
     return (
+      <>
       <div className="flex justify-center my-4 group-data-[compact]:my-2">
         <button onClick={() => speak(p.audio)} className="btn3d w-28 h-28 group-data-[compact]:w-20 group-data-[compact]:h-20 group-data-[tiny]:w-14 group-data-[tiny]:h-14 rounded-3xl bg-accent text-white flex items-center justify-center [--sh:#1E4FA8]" aria-label="Прослушать ещё раз">
           <Volume2 size={48} strokeWidth={2.4} />
         </button>
       </div>
+      <CantListen />
+      </>
     );
   }
   if (p.cloze !== undefined) {
@@ -841,6 +882,7 @@ function TypeTask({ task, locked, grade, setAction }) {
           </button>
         </div>
       )}
+      {kind === 'dictation' && <CantListen />}
 
       {kind !== 'fill' && input(false)}
 

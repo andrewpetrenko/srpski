@@ -69,7 +69,7 @@ function parseHash() {
   return { tab: TABS.some((t) => t.id === h) ? h : 'learn' };
 }
 
-const hasVoice = () => ['sr', 'near'].includes(voiceStatus());
+const hasVoice = (st) => ['sr', 'near'].includes(voiceStatus()) && !(st?.listenOffUntil > Date.now());
 
 export default function App() {
   const store = useStore();
@@ -151,7 +151,7 @@ export default function App() {
     const s0 = stOverride || st;
     if (unit.type === 'about' && !s0.profile) { setPendingUnit(unit); setModal('profile'); return; }
     const lesson = lessons.find((l) => l.id === unit.lessonId);
-    const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(), lessons, mic: canListen() && s0.voiceCheck !== false });
+    const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(s0), lessons, mic: canListen() && s0.voiceCheck !== false });
     const i = course.flat.findIndex((u) => u.id === unit.id);
     setSession({ id: Date.now(), unit, title: unit.title, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
   }, [lessons, st, course]);
@@ -165,7 +165,7 @@ export default function App() {
   const levelLessons = (lv) => lessons.filter((l) => l.number >= lv.from && l.number <= lv.to);
   const startPlacement = (li, keep) => {
     const lv = LEVELS[li];
-    const tasks = buildPlacement(levelLessons(lv), { voice: hasVoice() });
+    const tasks = buildPlacement(levelLessons(lv), { voice: hasVoice(st) });
     setPlacement((p) => ({ passed: keep && p ? p.passed : [], li, view: null }));
     setSession({ id: Date.now(), unit: null, title: `Тест на уровень · ${lv.id}`, tasks, placement: li });
   };
@@ -196,7 +196,7 @@ export default function App() {
   const nb = { add: (w) => setWordSheet({ word: w || null }), edit: (w) => setWordSheet({ word: w }), photo: (f) => setPhotoFile(f) };
 
   const startKeys = (keys, title) => {
-    const tasks = withIntros(shuffle(keys).map((k) => taskForKey(k, allLessons, st, { voice: hasVoice() })).filter(Boolean).slice(0, 20), allLessons, st);
+    const tasks = withIntros(shuffle(keys).map((k) => taskForKey(k, allLessons, st, { voice: hasVoice(st) })).filter(Boolean).slice(0, 20), allLessons, st);
     if (tasks.length) setSession({ id: Date.now(), unit: null, title, tasks });
   };
   const startReview = () => startKeys(dueKeys(st).slice(0, 20), 'Повторение');
