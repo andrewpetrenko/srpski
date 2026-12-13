@@ -86,6 +86,12 @@ export function useStore() {
       s.placementAsked = true;
       return s;
     }),
+    dropSrs: (flag, keys) => update((s) => {
+      if (s[flag]) return s;
+      for (const k of keys) delete s.srs[k];
+      s[flag] = true;
+      return s;
+    }),
     migrateUnits: (flag, ids) => update((s) => {
       if (s[flag]) return s;
       for (const id of ids) if (!s.units[id]?.done) s.units[id] = { best: 1, last: 1, runs: 1, done: true };

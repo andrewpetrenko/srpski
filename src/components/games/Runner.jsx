@@ -5,7 +5,7 @@ import GooseBack from './GooseBack.jsx';
 import { Sr, Button, cx } from '../ui.jsx';
 import { sfx, confetti } from '../../lib/fx.js';
 import { speak } from '../../lib/speech.js';
-import { keyWord, shuffle } from '../../lib/course.js';
+import { keyWord, shuffle, wordSplit } from '../../lib/course.js';
 
 // «Бег по Кнез Михаиловој»: Гуле бежит по улице, впереди три таблички со словами.
 // Сверху — слово по-русски, нужно перебежать на дорожку с сербским переводом.
@@ -20,14 +20,20 @@ const SPEED_MAX = 0.62;
 /** Слова, которые человек уже встречал (есть в интервальном повторении) */
 export function runnerPool(st, lessons) {
   const out = [];
-  for (const l of lessons) for (const w of l.vocab || []) {
+  for (const l of lessons) {
+    // слово считается пройденным, если его карточку показывали или шаг со словом пройден (в т.ч. тестом на уровень)
+    const stepDone = new Set();
+    for (const part of wordSplit(l).flat()) if (st.units?.[part.id]?.done) part.words.forEach((w) => stepDone.add(w.id));
+    for (const w of l.vocab || []) {
     if (!w.id) continue;
     const key = keyWord(l, w);
     if (!st.srs?.[key]) continue;
+    if (!st.seen?.[key] && !stepDone.has(w.id)) continue;
     const sr = w.sr.split(' / ')[0];
     const ru = w.ru.split(/[;(]/)[0].split(' / ')[0].trim();
     if (sr.length > 18 || !ru) continue;
     out.push({ key, sr, ru });
+    }
   }
   return out;
 }

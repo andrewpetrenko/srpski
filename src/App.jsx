@@ -124,6 +124,15 @@ export default function App() {
     store.migrateUnits('split6', ids);
   }, []); // eslint-disable-line
 
+  // чистим повторение от слов, которые не изучались (попали через старую кнопку «Учить» или карточки словаря)
+  useEffect(() => {
+    if (st.srsClean1) return;
+    const keep = new Set();
+    for (const l of lessons) for (const part of wordSplit(l).flat()) if (st.units[part.id]?.done) part.words.forEach((w) => keep.add(keyWord(l, w)));
+    const drop = Object.keys(st.srs).filter((k) => k.startsWith('w:') && !k.startsWith('w:my:') && !st.seen?.[k] && !keep.has(k));
+    store.dropSrs('srsClean1', drop);
+  }, []); // eslint-disable-line
+
   // в уроке 1 появился шаг «Страны»: если урок уже пройден — засчитываем (слова доступны в повторении и словаре)
   useEffect(() => {
     if (st.countries1) return;
