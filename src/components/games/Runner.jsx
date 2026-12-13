@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Heart, Play, RotateCcw, Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 import Mascot from '../Mascot.jsx';
+import GooseBack from './GooseBack.jsx';
 import { Sr, Button, cx } from '../ui.jsx';
 import { sfx, confetti } from '../../lib/fx.js';
 import { speak } from '../../lib/speech.js';
@@ -200,8 +201,8 @@ export default function Runner({ store, lessons, onClose }) {
 
         {/* Гуле */}
         <div className="absolute left-0 top-0 pointer-events-none transition-transform duration-150 ease-out" style={{ transform: `translate(${laneX(lane, gy.s)}px, ${gy.sy - 6}px) translate(-50%, -100%)`, zIndex: 95 }}>
-          <div className={cx(phase === 'run' && 'anim-run', flash === 'bad' && 'anim-hurt')}>
-            <Mascot size={Math.round(W * 0.26)} mood={flash === 'ok' ? 'yay' : flash === 'bad' ? 'hmm' : phase === 'over' ? 'happy' : 'happy'} />
+          <div key={flash || 'run'}>
+            <GooseBack size={Math.round(W * 0.24)} running={phase === 'run'} state={flash} />
           </div>
         </div>
         {flash === 'ok' && <div className="absolute pointer-events-none font-display text-[28px] font-black text-[#FFD27A] anim-floatup" style={{ left: laneX(lane, gy.s), top: gy.sy - W * 0.3, zIndex: 96 }}>+1</div>}

@@ -101,6 +101,22 @@ h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, san
 @keyframes run { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-7%) rotate(2deg) } }
 @keyframes hurt { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-8%) rotate(-6deg) } 75% { transform: translateX(8%) rotate(6deg) } }
 .anim-run { animation: run .36s ease-in-out infinite; transform-origin: 50% 100%; }
+/* Гуле со спины в раннере */
+@keyframes gb-leg { 0%,100% { transform: translateY(0) rotate(0) } 25% { transform: translateY(-20px) rotate(-14deg) scaleY(.85) } 50% { transform: translateY(0) rotate(0) } }
+@keyframes gb-waddle { 0%,100% { transform: rotate(-5deg) translateY(0) } 25% { transform: rotate(0) translateY(-4px) } 50% { transform: rotate(5deg) translateY(0) } 75% { transform: rotate(0) translateY(-4px) } }
+@keyframes gb-wing-l { 0%,100% { transform: rotate(0) } 50% { transform: rotate(14deg) } }
+@keyframes gb-wing-r { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-14deg) } }
+@keyframes gb-shadow { 0%,100% { transform: scaleX(1) } 25%,75% { transform: scaleX(.88) } }
+@keyframes gb-hop { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-16%) scale(1.04,.96) } }
+.gb-leg-l, .gb-leg-r, .gb-waddle, .gb-wing-l, .gb-wing-r, .gb-shadow { transform-box: fill-box; }
+.gb-leg-l { transform-origin: 50% 0; animation: gb-leg .3s ease-in-out infinite; }
+.gb-leg-r { transform-origin: 50% 0; animation: gb-leg .3s ease-in-out infinite; animation-delay: -.15s; }
+.gb-waddle { transform-origin: 50% 100%; animation: gb-waddle .68s ease-in-out infinite; }
+.gb-wing-l { transform-origin: 100% 0; animation: gb-wing-l .34s ease-in-out infinite; }
+.gb-wing-r { transform-origin: 0 0; animation: gb-wing-r .34s ease-in-out infinite; }
+.gb-shadow { transform-origin: 50% 50%; animation: gb-shadow .34s ease-in-out infinite; }
+.gb-hop { animation: gb-hop .4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .gb-leg-l, .gb-leg-r, .gb-waddle, .gb-wing-l, .gb-wing-r, .gb-shadow, .gb-hop { animation: none; } }
 .anim-hurt { animation: hurt .35s ease-in-out; }
 .anim-floatup { animation: floatup .9s ease-out forwards; pointer-events: none; }
 .anim-flicker { animation: flicker 1s ease-in-out infinite; transform-origin: 50% 100%; }
