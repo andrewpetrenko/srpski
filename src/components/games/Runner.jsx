@@ -235,12 +235,12 @@ export default function Runner({ store, lessons, onClose }) {
 
       {/* управление: большие кнопки и точки дорожек */}
       {phase === 'run' && (
-        <div className="absolute bottom-0 inset-x-0 z-[98] pb-[max(14px,env(safe-area-inset-bottom))] px-4 flex items-center justify-between">
-          <button aria-label="Влево" onPointerDown={(e) => { e.stopPropagation(); move(-1); }} className="w-[76px] h-[76px] rounded-full bg-white/90 text-[#22263A] shadow-[0_6px_0_rgba(0,0,0,.25)] active:translate-y-1 active:shadow-[0_2px_0_rgba(0,0,0,.25)] flex items-center justify-center disabled:opacity-40" disabled={lane === 0}>
+        <div className="absolute inset-x-0 z-[98] px-5 flex items-center justify-between" style={{ bottom: 'calc(env(safe-area-inset-bottom) + max(48px, 9vh))' }}>
+          <button aria-label="Влево" onPointerDown={(e) => { e.stopPropagation(); move(-1); }} className="w-[80px] h-[80px] rounded-full bg-white/90 text-[#22263A] shadow-[0_6px_0_rgba(0,0,0,.25)] active:translate-y-1 active:shadow-[0_2px_0_rgba(0,0,0,.25)] flex items-center justify-center disabled:opacity-40" disabled={lane === 0}>
             <ChevronLeft size={44} strokeWidth={3.2} />
           </button>
           <div className="flex gap-2.5" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className={cx('w-3.5 h-3.5 rounded-full transition-colors', i === lane ? 'bg-white' : 'bg-white/30')} />)}</div>
-          <button aria-label="Вправо" onPointerDown={(e) => { e.stopPropagation(); move(1); }} className="w-[76px] h-[76px] rounded-full bg-white/90 text-[#22263A] shadow-[0_6px_0_rgba(0,0,0,.25)] active:translate-y-1 active:shadow-[0_2px_0_rgba(0,0,0,.25)] flex items-center justify-center disabled:opacity-40" disabled={lane === 2}>
+          <button aria-label="Вправо" onPointerDown={(e) => { e.stopPropagation(); move(1); }} className="w-[80px] h-[80px] rounded-full bg-white/90 text-[#22263A] shadow-[0_6px_0_rgba(0,0,0,.25)] active:translate-y-1 active:shadow-[0_2px_0_rgba(0,0,0,.25)] flex items-center justify-center disabled:opacity-40" disabled={lane === 2}>
             <ChevronRight size={44} strokeWidth={3.2} />
           </button>
         </div>
