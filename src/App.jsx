@@ -20,6 +20,7 @@ import Home from './components/Home.jsx';
 import ReviewHub from './components/ReviewHub.jsx';
 import { WordSheet, PhotoSheet, NotebookPage } from './components/MyWords.jsx';
 import { StoryPage } from './components/Story.jsx';
+import Runner from './components/games/Runner.jsx';
 import { storyOf } from './data/stories.js';
 import { buildDict, myLesson, keyMy } from './lib/mywords.js';
 import { PLACE_RU } from './data/city.js';
@@ -76,6 +77,7 @@ export default function App() {
   const st = store.state;
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
+  const [game, setGame] = useState(null);
   const [session, setSession] = useState(null);
 
   useEffect(() => {
@@ -253,7 +255,7 @@ export default function App() {
               startUnit={startUnit} startReview={startReview} dueCount={due.length}
               openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
           )}
-          {route.tab === 'review' && <ReviewHub store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
+          {route.tab === 'review' && <ReviewHub startGame={() => setGame('runner')} store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
           {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
           {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
@@ -274,6 +276,7 @@ export default function App() {
         </nav>
       </div>
 
+      {game === 'runner' && <Runner store={store} lessons={lessons} onClose={() => setGame(null)} />}
       {session && (
         <Session
           key={session.id}

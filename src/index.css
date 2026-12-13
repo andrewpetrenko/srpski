@@ -98,6 +98,10 @@ h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, san
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96) } to { opacity: 1; transform: none } }
 @keyframes shine { 0% { background-position: -150% 0 } 60%,100% { background-position: 250% 0 } }
 .anim-jelly { animation: jelly .45s ease-out; }
+@keyframes run { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-7%) rotate(2deg) } }
+@keyframes hurt { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-8%) rotate(-6deg) } 75% { transform: translateX(8%) rotate(6deg) } }
+.anim-run { animation: run .36s ease-in-out infinite; transform-origin: 50% 100%; }
+.anim-hurt { animation: hurt .35s ease-in-out; }
 .anim-floatup { animation: floatup .9s ease-out forwards; pointer-events: none; }
 .anim-flicker { animation: flicker 1s ease-in-out infinite; transform-origin: 50% 100%; }
 .anim-rise { animation: rise .45s cubic-bezier(.2,.9,.3,1.2) both; }

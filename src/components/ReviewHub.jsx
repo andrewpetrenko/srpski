@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw, Target, BookOpen, CheckCircle2, Info } from 'lucide-react';
+import { RotateCcw, Target, BookOpen, CheckCircle2, Info, Play } from 'lucide-react';
 import { Card, Button, Sr, Sheet } from './ui.jsx';
 import { PLACE_RU } from '../data/city.js';
 import { dueKeys, weakKeys, keyWord } from '../lib/course.js';
@@ -9,7 +9,7 @@ import { NotebookCard } from './MyWords.jsx';
 
 const DAY = 864e5;
 
-export default function ReviewHub({ store, lessons, startReview, startWeak, startLessonWords, nb, go, startMine }) {
+export default function ReviewHub({ store, lessons, startReview, startWeak, startLessonWords, nb, go, startMine, startGame }) {
   const st = store.state;
   const now = Date.now();
   const due = dueKeys(st, now);
@@ -55,6 +55,18 @@ export default function ReviewHub({ store, lessons, startReview, startWeak, star
           <p className="flex-1 font-bold text-[15.5px]">Слабые места <span className="text-muted font-semibold">· {weak.length}</span></p>
           <Button variant="soft" className="h-9 px-3 text-sm" onClick={startWeak}>Тренировать</Button>
         </Card>
+      )}
+
+      {startGame && (
+        <button type="button" onClick={startGame} className="w-full mb-3 rounded-2xl overflow-hidden text-left btn3d [--sh:#141A33] bg-[#1B2140] text-white flex items-center gap-3 pl-4 pr-3 py-3">
+          <span className="relative w-12 h-12 shrink-0 rounded-xl bg-gradient-to-b from-[#2B3A78] to-[#F2A65A] flex items-end justify-center overflow-hidden"><span className="anim-run"><Mascot size={40} /></span></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[12px] font-black uppercase tracking-wider text-[#FFD27A]">Игра</span>
+            <span className="block font-extrabold text-[16px] leading-tight">Бег по Кнез Михаиловој</span>
+            <span className="block text-[13px] text-white/60">{store.state.games?.runner ? `рекорд ${store.state.games.runner}/20` : 'повтори слова на бегу'}</span>
+          </span>
+          <Play size={22} fill="currentColor" className="text-[#FFD27A] shrink-0" />
+        </button>
       )}
 
       {info && (
