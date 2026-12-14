@@ -299,15 +299,17 @@ export function NotebookPage({ review, store, nb, go, startMine, lessons = [], l
   return (
     <div>
       <h1 className="font-display text-[24px] font-extrabold leading-tight mb-4">Слова</h1>
-      {review && <div className="mb-5">{review}</div>}
+      {review && (
+        <section className="mb-7">
+          <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1">Тренировка</h2>
+          {review}
+        </section>
+      )}
 
-      <div className="relative mb-3">
+      <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1">Словарь</h2>
+      <div className="relative mb-5">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
-        <input className={cx(inputCls, 'pl-10 h-11 text-[15px]')} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по словарю" aria-label="Поиск по словарю" type="search" />
-      </div>
-      <div className="flex gap-2 mb-5">
-        <Button className="flex-1 h-12 px-3" onClick={() => nb.add()}><Plus size={19} strokeWidth={3} /> Слово</Button>
-        <PhotoButton onFile={nb.photo} className="flex-1 h-12 px-3" />
+        <input className={cx(inputCls, 'pl-10 h-11 text-[15px]')} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск: сербский или русский" aria-label="Поиск по словарю" type="search" />
       </div>
 
       {qq ? (
@@ -344,13 +346,17 @@ export function NotebookPage({ review, store, nb, go, startMine, lessons = [], l
       ) : (
         <>
           <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="text-[17px] font-black">Мои слова{words.length ? <span className="text-muted font-semibold"> · {words.length}</span> : ''}</h2>
-            {ready > 0 && <button onClick={startMine} className="h-9 px-3 rounded-xl bg-accent-soft text-accent-ink text-[14px] font-bold inline-flex items-center gap-1.5"><RotateCcw size={15} strokeWidth={2.6} /> Повторить</button>}
+            <h3 className="text-[17px] font-black">Мои слова{words.length ? <span className="text-muted font-semibold"> · {words.length}</span> : ''}</h3>
+            <div className="flex gap-1.5">
+              {ready > 0 && <button onClick={startMine} aria-label="Повторить мои слова" className="h-9 px-3 rounded-xl bg-accent-soft text-accent-ink text-[14px] font-bold inline-flex items-center gap-1.5"><RotateCcw size={15} strokeWidth={2.6} /> Повторить</button>}
+              <PhotoButton compact onFile={nb.photo} className="w-9 h-9 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center" />
+              <button type="button" onClick={() => nb.add()} aria-label="Записать слово" className="h-9 px-3 rounded-xl bg-accent-soft text-accent-ink text-[14px] font-bold inline-flex items-center gap-1"><Plus size={16} strokeWidth={3} />{ready > 0 ? '' : 'Слово'}</button>
+            </div>
           </div>
           {words.length === 0 ? (
             <Card className="p-4 flex items-center gap-3 mb-6">
               <Mascot mood="think" size={52} />
-              <p className="text-[14.5px] text-muted">Записывай слова с вывесок, из магазина, из чатов.</p>
+              <p className="text-[14.5px] text-muted">Встретил слово на вывеске, в магазине или в чате? Нажми «+» или сфотографируй.</p>
             </Card>
           ) : (
             <>
@@ -368,25 +374,9 @@ export function NotebookPage({ review, store, nb, go, startMine, lessons = [], l
             </>
           )}
 
-          {lessons.some((l) => storyOf(l.id)) && (
-            <>
-              <h2 className="text-[17px] font-black mb-2 px-1 mt-6">Истории</h2>
-              <Card className="divide-y-[1.5px] divide-line/70 mb-6">
-                {lessons.filter((l) => storyOf(l.id)).map((l) => (
-                  <button key={l.id} type="button" onClick={() => go(`story-${l.id}`)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-ink/[.02]">
-                    <BookOpenText size={20} className="text-violet-ink shrink-0" />
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-bold text-[15.5px] truncate"><Sr text={storyOf(l.id).title} hl={false} /></span>
-                      <span className="block text-[13px] text-muted truncate">{storyOf(l.id).titleRu}</span>
-                    </span>
-                  </button>
-                ))}
-              </Card>
-            </>
-          )}
           {lessons.length > 0 && (
             <>
-              <h2 className="text-[17px] font-black mb-2 px-1">Слова уроков</h2>
+              <h3 className="text-[17px] font-black mb-2 px-1">Слова уроков</h3>
               <Card className="divide-y-[1.5px] divide-line/70">
                 {lessons.map((l) => {
                   const ws = l.vocab.filter((w) => w.id);
@@ -408,6 +398,22 @@ export function NotebookPage({ review, store, nb, go, startMine, lessons = [], l
                     <p className="text-[14px] font-semibold">Ещё {lockedCount} {plural(lockedCount, 'урок', 'урока', 'уроков')} {lockedCount % 10 === 1 && lockedCount % 100 !== 11 ? 'откроется' : 'откроются'} на карте</p>
                   </div>
                 )}
+              </Card>
+            </>
+          )}
+          {lessons.some((l) => storyOf(l.id)) && (
+            <>
+              <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1 mt-7">Истории</h2>
+              <Card className="divide-y-[1.5px] divide-line/70">
+                {lessons.filter((l) => storyOf(l.id)).map((l) => (
+                  <button key={l.id} type="button" onClick={() => go(`story-${l.id}`)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-ink/[.02]">
+                    <BookOpenText size={20} className="text-violet-ink shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold text-[15.5px] truncate"><Sr text={storyOf(l.id).title} hl={false} /></span>
+                      <span className="block text-[13px] text-muted truncate">{storyOf(l.id).titleRu}</span>
+                    </span>
+                  </button>
+                ))}
               </Card>
             </>
           )}

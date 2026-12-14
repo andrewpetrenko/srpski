@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw, Target, BookOpen, CheckCircle2, Info, Play } from 'lucide-react';
+import { RotateCcw, Target, BookOpen, CheckCircle2, Info, Play, ChevronRight } from 'lucide-react';
 import { Card, Button, Sr, Sheet } from './ui.jsx';
 import { PLACE_RU } from '../data/city.js';
 import { dueKeys, weakKeys, keyWord } from '../lib/course.js';
@@ -23,6 +23,59 @@ export default function ReviewHub({ store, lessons, startReview, startWeak, star
   };
 
   const [info, setInfo] = useState(false);
+  const infoSheet = info && (
+    <Sheet title="Как работает повторение" onClose={() => setInfo(false)}>
+      <p className="text-[15px] leading-snug">Слово возвращается, когда ты начинаешь его забывать. Ответил верно — следующий раз позже: 1 → 3 → 7 → 16 → 35 дней. Ошибся — спросим снова через 10 минут. За один раз — не больше 20 слов.</p>
+      {all.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          {[['позже сегодня', forecast.today], ['завтра', forecast.tomorrow], ['на неделе', forecast.week]].map(([l, n]) => (
+            <div key={l} className="rounded-2xl bg-paper py-2"><p className="text-[20px] font-black tabular-nums">{n}</p><p className="text-[12px] text-muted">{l}</p></div>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+
+  if (bare) {
+    const batch = Math.min(due.length, 20);
+    return (
+      <Card className="divide-y-[1.5px] divide-line/70 overflow-hidden">
+        <div className="flex items-center gap-3 pl-3 pr-3 py-3">
+          <Mascot mood={due.length ? 'think' : all.length ? 'happy' : 'sleep'} size={46} />
+          <button type="button" onClick={() => setInfo(true)} className="flex-1 min-w-0 text-left">
+            <span className="block font-extrabold text-[16px] leading-tight">{due.length ? 'Повторение' : all.length ? 'Всё повторено' : 'Повторять пока нечего'}</span>
+            <span className="block text-[13px] text-muted leading-snug mt-0.5">
+              {due.length ? `${due.length > batch ? `${batch} из ${due.length}` : `${batch} ${plural(batch, 'слово', 'слова', 'слов')}`} · ≈${Math.max(1, Math.round(batch / 4))} мин`
+                : all.length ? `завтра вернутся: ${forecast.tomorrow}` : 'слова из уроков вернутся сюда, когда начнёшь их забывать'}
+            </span>
+          </button>
+          {due.length > 0 && <Button className="h-11 px-4 shrink-0" onClick={startReview}>Начать</Button>}
+        </div>
+        {weak.length > 0 && (
+          <button type="button" onClick={startWeak} className="w-full flex items-center gap-3 px-3 py-3 text-left active:bg-ink/[.03]">
+            <span className="w-[46px] flex justify-center shrink-0"><span className="w-10 h-10 rounded-xl bg-err-soft text-err-ink flex items-center justify-center"><Target size={20} strokeWidth={2.6} /></span></span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold text-[15.5px] leading-tight">Слабые места</span>
+              <span className="block text-[13px] text-muted leading-snug">{weak.length} {plural(weak.length, 'слово', 'слова', 'слов')} с ошибками</span>
+            </span>
+            <ChevronRight size={19} className="text-faint shrink-0" />
+          </button>
+        )}
+        {startGame && (
+          <button type="button" onClick={startGame} className="w-full flex items-center gap-3 px-3 py-3 text-left active:bg-ink/[.03]">
+            <span className="w-[46px] flex justify-center shrink-0"><span className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#2B3A78] to-[#F2A65A] flex items-end justify-center overflow-hidden"><Mascot size={34} /></span></span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold text-[15.5px] leading-tight">Бег по Кнез Михаиловој</span>
+              <span className="block text-[13px] text-muted leading-snug">игра{store.state.games?.runner ? ` · рекорд ${store.state.games.runner}/20` : ' · повтори слова на бегу'}</span>
+            </span>
+            <Play size={18} fill="currentColor" className="text-gold-ink shrink-0" />
+          </button>
+        )}
+        {infoSheet}
+      </Card>
+    );
+  }
+
   return (
     <div>
       {!bare && <div className="flex items-center justify-between mb-4">
