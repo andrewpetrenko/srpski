@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Lock, ChevronDown, RotateCcw, BookOpen, MessagesSquare, Puzzle } from 'lucide-react';
-import { Sr, cx } from './ui.jsx';
-import { UNIT_ICON, plural } from './Home.jsx';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, RotateCcw, BookOpen, MessagesSquare, Puzzle, Library } from 'lucide-react';
+import { Sr, cx, Sheet, Row } from './ui.jsx';
+import { UNIT_ICON, plural, UnitTitle } from './Home.jsx';
 import { UNIT_META } from '../lib/course.js';
 import { LEVELS } from '../lib/levels.js';
 import { placeIcon } from './MapView.jsx';
@@ -31,32 +31,47 @@ export default function Place({ lesson, course, store, startUnit, go }) {
   const visibleAfter = showAll ? after : after.slice(0, 4);
   const examReady = exam && !cur && !isDone(exam);
 
+  const left = steps.filter((u) => !isDone(u)).reduce((a, u) => a + (UNIT_META[u.type]?.min || 5), 0);
+  const [refOpen, setRefOpen] = useState(false);
+
   return (
     <div className="max-w-[520px] mx-auto">
-      <div className="flex items-center gap-3 mb-3">
-        <button onClick={() => go('learn')} aria-label="Назад на карту" className="w-11 h-11 rounded-2xl border-[1.5px] border-line bg-card flex items-center justify-center shrink-0"><ArrowLeft size={20} strokeWidth={2.4} /></button>
-        <div className="min-w-0">
-          <p className="text-[12px] font-bold uppercase tracking-[.08em] text-muted truncate">{lv ? <><Sr text={lv.district} /> · место {k} из {n}</> : `Урок ${lesson.number}`}</p>
-          <h1 className="font-display text-[22px] font-extrabold leading-tight">{PLACE_RU[lesson.number] || <Sr text={lesson.title} />}</h1>
-          {PLACE_RU[lesson.number] && <p className="text-[14px] font-semibold text-muted leading-tight"><Sr text={lesson.title} /></p>}
+      <div className="flex items-start gap-3 mb-4">
+        <button onClick={() => go('learn')} aria-label="Назад на карту" className="w-11 h-11 -ml-1 rounded-2xl flex items-center justify-center shrink-0 text-ink active:bg-ink/[.06]"><ArrowLeft size={24} strokeWidth={2.4} /></button>
+        <div className="min-w-0 pt-0.5">
+          <h1 className="font-display text-[24px] font-extrabold leading-tight">{PLACE_RU[lesson.number] || <Sr text={lesson.title} />}</h1>
+          <p className="text-[14px] font-semibold text-muted leading-snug">
+            {PLACE_RU[lesson.number] && <><Sr text={lesson.title} /> · </>}
+            {lv ? <><Sr text={lv.district} />, место {k} из {n}</> : `Урок ${lesson.number}`}
+          </p>
         </div>
       </div>
 
-      <section className="rounded-3xl bg-accent text-white p-4 flex flex-col gap-2.5">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0"><Icon size={22} strokeWidth={2.4} /></span>
-          <div className="flex-1 min-w-0">
-            <p className="font-display text-[16px] font-bold">{cur ? `${done.length} из ${steps.length} шагов` : 'Место пройдено ✓'}</p>
+      <div className="mb-4">
+        <div className="flex items-baseline justify-between gap-2 mb-1.5">
+          <p className="text-[14px] font-bold">{cur ? `${done.length} из ${steps.length} ${plural(steps.length, 'шага', 'шагов', 'шагов')}` : 'Все шаги пройдены'}</p>
+          {cur && <p className="text-[13px] font-semibold text-muted">≈{left >= 60 ? `${Math.floor(left / 60)} ч${left % 60 >= 5 ? ` ${Math.round(left % 60 / 5) * 5} мин` : ''}` : `${left} мин`} осталось</p>}
+        </div>
+        <div className="h-2 rounded-full bg-ink/[.07] overflow-hidden"><div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(pct * 100, 2)}%` }} /></div>
+      </div>
+
+      <button type="button" onClick={() => setRefOpen(true)} className="w-full flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-card px-3 py-2.5 text-left active:bg-ink/[.03]">
+        <span className="w-9 h-9 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center shrink-0"><Library size={18} strokeWidth={2.3} /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[15px] font-bold leading-tight">Справочник урока</span>
+          <span className="block text-[12.5px] text-muted leading-tight">{lesson.dialogs?.length ? 'слова, диалоги, грамматика' : 'слова и грамматика'}</span>
+        </span>
+        <ChevronRight size={18} className="text-faint shrink-0" />
+      </button>
+      {refOpen && (
+        <Sheet title="Справочник урока" onClose={() => setRefOpen(false)}>
+          <div className="divide-y-[1.5px] divide-line/70 -mx-1">
+            <Row icon={<BookOpen size={19} />} title="Слова" value={`${lesson.vocab.filter((w) => w.id).length}`} onClick={() => go(`ref-${lesson.id}-vocab`)} />
+            {lesson.dialogs?.length > 0 && <Row icon={<MessagesSquare size={19} />} title="Диалоги" value={`${lesson.dialogs.length}`} onClick={() => go(`ref-${lesson.id}-dialog`)} />}
+            <Row icon={<Puzzle size={19} />} title="Грамматика" onClick={() => go(`ref-${lesson.id}-grammar`)} />
           </div>
-        </div>
-        <div className="h-2 rounded-full bg-white/25 overflow-hidden"><div className="h-full rounded-full bg-white" style={{ width: `${Math.max(pct * 100, 2)}%` }} /></div>
-      </section>
-
-      <div className={cx('grid gap-2 mt-3', lesson.dialogs?.length ? 'grid-cols-3' : 'grid-cols-2')} aria-label="Справочник места">
-        <RefBtn icon={BookOpen} label="Слова" onClick={() => go(`ref-${lesson.id}-vocab`)} />
-        {lesson.dialogs?.length > 0 && <RefBtn icon={MessagesSquare} label="Диалоги" onClick={() => go(`ref-${lesson.id}-dialog`)} />}
-        <RefBtn icon={Puzzle} label="Грамматика" onClick={() => go(`ref-${lesson.id}-grammar`)} />
-      </div>
+        </Sheet>
+      )}
 
       <section aria-label="Шаги места" className="relative mt-4 flex flex-col gap-1.5">
         <div className="absolute left-[13px] top-4 bottom-6 w-[3px]" style={{ background: 'repeating-linear-gradient(rgb(var(--line2)) 0 6px, transparent 6px 12px)' }} aria-hidden />
@@ -80,8 +95,8 @@ export default function Place({ lesson, course, store, startUnit, go }) {
               <span className="w-10 h-10 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">{React.createElement(UNIT_ICON[cur.type], { size: 20, strokeWidth: 2.3, className: 'text-accent-ink' })}</span>
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[.08em] text-accent-ink">Шаг {curIdx + 1}</p>
-                <p className="font-display text-[15px] font-bold leading-tight">{cur.titleSr ? <Sr text={cur.title} /> : cur.title}</p>
-                <p className="text-[12px] text-muted font-semibold">{UNIT_META[cur.type].label} · ≈{UNIT_META[cur.type].min} мин</p>
+                <p className="font-display text-[16px] font-bold leading-tight">{mainOf(cur)}</p>
+                <p className="text-[12.5px] text-muted font-semibold">{metaOf(cur)} · ≈{UNIT_META[cur.type].min} мин</p>
               </div>
             </div>
             <button onClick={() => startUnit(cur)} className="btn3d h-12 rounded-2xl bg-accent text-white text-[15.5px] font-bold">{done.length ? 'Продолжить' : 'Начать'}</button>
@@ -110,6 +125,18 @@ export default function Place({ lesson, course, store, startUnit, go }) {
   );
 }
 
+/** Главная строка шага — по-русски; сербское название диалога/истории уходит во вторую строку */
+function mainOf(u) {
+  if (u.titleSr && u.sub) return u.sub;
+  return <UnitTitle u={u} />;
+}
+function metaOf(u) {
+  const label = UNIT_META[u.type]?.label || '';
+  if (u.type === 'words') return `${label}${u.part ? ` · часть ${u.part}` : ''} · ${u.words.length} шт.`;
+  if (u.titleSr && u.sub) return <>{label} · <Sr text={u.title} hl={false} /></>;
+  return label;
+}
+
 function RefBtn({ icon: I, label, onClick }) {
   return (
     <button onClick={onClick} className="h-11 rounded-xl border-[1.5px] border-line bg-card text-[13px] font-bold inline-flex items-center justify-center gap-1.5">
@@ -129,9 +156,10 @@ function StepRow({ u, state, onClick, res }) {
       </span>
       <span className="w-9 h-9 rounded-[11px] bg-card border-[1.5px] border-line flex items-center justify-center shrink-0"><Icon size={18} strokeWidth={2.2} className={state === 'done' ? TYPE_COLOR[u.type] : 'text-faint'} /></span>
       <span className="flex-1 min-w-0">
-        <span className={cx('block text-[14px] font-bold truncate', state !== 'done' && 'text-ink/75')}>{u.titleSr ? <Sr text={u.title} /> : u.title}</span>
+        <span className={cx('block text-[14.5px] font-bold truncate leading-tight', state !== 'done' && 'text-ink/75')}>{mainOf(u)}</span>
+        <span className="block text-[12.5px] text-muted font-semibold truncate leading-tight mt-0.5">{metaOf(u)}</span>
       </span>
-      {state === 'done' ? <span className="text-[12px] font-bold text-ok-ink tabular-nums shrink-0 inline-flex items-center gap-1"><RotateCcw size={13} />{res?.best != null ? `${Math.round(res.best * 100)}%` : ''}</span> : <Lock size={14} className="text-faint shrink-0" />}
+      {state === 'done' ? <span className="text-[12px] font-bold text-ok-ink tabular-nums shrink-0 inline-flex items-center gap-1"><RotateCcw size={13} />{res?.best != null ? `${Math.round(res.best * 100)}%` : ''}</span> : null}
     </>
   );
   return state === 'done'

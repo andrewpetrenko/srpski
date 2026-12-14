@@ -16,7 +16,7 @@ import { speak, speakQueue } from '../lib/speech.js';
 import { dayKey } from '../lib/srs.js';
 import { Cevap, Plate } from './Icons.jsx';
 import { todayGoal } from '../lib/game.js';
-import { plural } from './Home.jsx';
+import { plural, UnitTitle } from './Home.jsx';
 import { canListen } from '../lib/listen.js';
 import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
@@ -146,7 +146,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
       style={{ height: vbox.h, transform: `translateY(${vbox.top}px)` }}
       data-compact={vbox.h < 740 ? '' : undefined}
       data-tiny={vbox.h < 600 ? '' : undefined}
-      role="dialog" aria-label={title}
+      role="dialog" aria-label={typeof title === "string" ? title : "Занятие"}
     >
       {/* шапка занятия */}
       <div className="shrink-0 bg-paper">
@@ -1146,7 +1146,7 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
 
       <div className="flex flex-col gap-3 mt-6">
         {unitId && pass && nextUnit && (
-          <Button className="h-14 text-[17px]" onClick={onNextUnit}>Дальше: {nextUnit.titleSr ? <Sr text={nextUnit.title} /> : nextUnit.title} <ArrowRight size={19} strokeWidth={2.8} /></Button>
+          <Button className="h-14 text-[17px]" onClick={onNextUnit}>Дальше: <UnitTitle u={nextUnit} /> <ArrowRight size={19} strokeWidth={2.8} /></Button>
         )}
         {unitId && !pass && <Button variant="warn" className="h-14 text-[17px]" onClick={onRetry}><RotateCcw size={18} strokeWidth={2.8} /> Ещё раз</Button>}
         <Button variant={unitId && (!pass || nextUnit) ? 'line' : 'primary'} className="h-14" onClick={onClose}>{pass && unitId && levelForExam(unitId) ? (levelForExam(unitId).id === 'A1.1' ? 'Перейти мост →' : 'В новый район →') : 'На карту'}</Button>

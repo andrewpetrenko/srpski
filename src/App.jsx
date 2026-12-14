@@ -17,7 +17,7 @@ import { LEVELS } from './lib/levels.js';
 import { canListen } from './lib/listen.js';
 import { WelcomeSheet, PlacementResult } from './components/Placement.jsx';
 import { ScriptCtx, Segmented, Sr, cx } from './components/ui.jsx';
-import Home from './components/Home.jsx';
+import Home, { UnitTitle } from './components/Home.jsx';
 import ReviewHub from './components/ReviewHub.jsx';
 import { WordSheet, PhotoSheet, NotebookPage } from './components/MyWords.jsx';
 import { StoryPage } from './components/Story.jsx';
@@ -176,7 +176,7 @@ export default function App() {
     const lesson = lessons.find((l) => l.id === unit.lessonId);
     const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(s0), lessons, mic: canListen() && s0.voiceCheck !== false });
     const i = course.flat.findIndex((u) => u.id === unit.id);
-    setSession({ id: Date.now(), unit, title: unit.title, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
+    setSession({ id: Date.now(), unit, title: <UnitTitle u={unit} />, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
   }, [lessons, st, course]);
   useEffect(() => { // профиль заполнен — запускаем отложенное занятие «О себе»
     if (pendingUnit && st.profile && modal !== 'profile') { const u = pendingUnit; setPendingUnit(null); startUnit(u); }
@@ -234,7 +234,7 @@ export default function App() {
   return (
     <ScriptCtx.Provider value={{ script: st.script }}>
       <div className="min-h-screen pb-24 sm:pb-12">
-        <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
+        {route.tab !== 'place' && <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
           <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-2.5 min-[380px]:gap-4">
             <button onClick={() => go('learn')} className="flex items-center gap-1.5 text-[18px] sm:text-[20px] font-black tracking-tight whitespace-nowrap" aria-label="На главную">
               <Mascot size={34} className="-my-1" /><span className="font-display text-[17px] font-extrabold"><Sr text="Српски с Гуле" /></span>
@@ -250,7 +250,7 @@ export default function App() {
               ))}
             </nav>
           </div>
-        </header>
+        </header>}
 
         <main className="max-w-3xl mx-auto px-4 pt-6">
           {route.tab === 'learn' && (

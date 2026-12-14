@@ -14,6 +14,20 @@ import { LEVELS, examId } from '../lib/levels.js';
 import { dayKey, streakOf, freezeOffer } from '../lib/srs.js';
 
 import { PhotoButton } from './MyWords.jsx';
+// Названия шагов, где есть сербские слова: {…} показываем в выбранном письме
+const SR_TITLES = {
+  'Мој, моја, моје': '{Мој, моја, моје}', 'Одакле?': '{Одакле?}', 'Сам, си, је': '{Сам, си, је}', 'Сам, си, је, смо, сте, су': '{Сам, си, је, смо, сте, су}',
+  'Нећу, хајде, у суботу': '{Нећу, хајде, у суботу}', 'Волим да…': '{Волим да…}', 'Хоћу кафу': '{Хоћу кафу}', 'Два, две, пет': '{Два, две, пет}',
+  'Хоћу, имам, немам': '{Хоћу, имам, немам}', 'Могу, можеш, може': '{Могу, можеш, може}', 'Желео или желела?': '{Желео или желела?}',
+  'Морам, мораш': '{Морам, мораш}', 'Дете, деца, возраст': '{Дете, деца}, возраст', 'Ко сте Ви?': '{Ко сте Ви?}', 'Хоћу, треба ми': '{Хоћу, треба ми}',
+};
+
+/** Название шага: русский текст как есть, сербские части — в текущем письме */
+export function UnitTitle({ u }) {
+  const t = SR_TITLES[u.title] || (u.titleSr ? `{${u.title}}` : u.title);
+  return <>{t.split(/(\{[^}]+\})/).map((p, i) => (p.startsWith('{') ? <Sr key={i} text={p.slice(1, -1)} hl={false} /> : p))}</>;
+}
+
 export const UNIT_ICON = { words: BookOpen, dialog: MessagesSquare, grammar: Puzzle, latin: Type, final: Trophy, about: UserRound, check: ShieldCheck, story: BookOpenText };
 
 export const THEMES = [
@@ -136,7 +150,7 @@ export default function Home({ store, course, catalog, startUnit, startReview, d
 function Today({ next, dueCount, place, startUnit, startReview, anyDone, gooseNew, onGoose }) {
   const review = dueCount > 0;
   const title = review ? `Повторение · ${dueCount} ${plural(dueCount, 'слово', 'слова', 'слов')}`
-    : next ? (next.type === 'check' ? next.title : <>{place && `${PLACE_RU[place.number] || ''} · `}{next.titleSr ? <Sr text={next.title} /> : next.title}</>) : 'Все места пройдены';
+    : next ? (next.type === 'check' ? next.title : <>{place && `${PLACE_RU[place.number] || ''} · `}<UnitTitle u={next} /></>) : 'Все места пройдены';
   const sub = review ? '≈3 мин' : next ? (next.type === 'check' ? 'нужно 80%' : `≈${UNIT_META[next.type].min} мин`) : '';
   return (
     <section data-tour="today" aria-label="Сегодня" className="rounded-[22px] bg-night text-night-ink pl-2 pr-2.5 py-2.5 flex items-center gap-2.5 shadow-[0_10px_24px_-10px_rgba(16,18,32,.55)]">

@@ -53,7 +53,7 @@ export function wordSplit(lesson, size = WORDS_PER_STEP) {
   return groups.map((gr, gi) => {
     const parts = Math.ceil(gr.words.length / size);
     const sz = Math.ceil(gr.words.length / parts);
-    return Array.from({ length: parts }, (_, p) => ({ id: `${lesson.id}:w:${gi}:${p}`, title: gr.title + (parts > 1 ? ` · ${p + 1}` : ''), words: gr.words.slice(p * sz, (p + 1) * sz) }));
+    return Array.from({ length: parts }, (_, p) => ({ id: `${lesson.id}:w:${gi}:${p}`, title: gr.title, part: parts > 1 ? p + 1 : 0, words: gr.words.slice(p * sz, (p + 1) * sz) }));
   });
 }
 
@@ -85,7 +85,7 @@ function wordStepIndex(lesson, W) {
 
 export function buildUnits(lesson, allLessons = []) {
   const W = wordSplit(lesson).flat().map((x) => ({
-    id: x.id, type: 'words', lessonId: lesson.id, title: x.title,
+    id: x.id, type: 'words', lessonId: lesson.id, title: x.title, part: x.part,
     sub: `${x.words.length} новых слов`, words: x.words.map((w) => w.id),
   }));
   const D = lesson.dialogs.map((d) => ({
