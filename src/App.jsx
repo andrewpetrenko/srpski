@@ -124,6 +124,9 @@ export default function App() {
     store.migrateUnits('split6', ids);
   }, []); // eslint-disable-line
 
+  // просим браузер не удалять данные сайта сам при нехватке места
+  useEffect(() => { try { navigator.storage?.persist?.().catch(() => {}); } catch { /* нет поддержки */ } }, []);
+
   // чистим повторение от слов, которые не изучались (попали через старую кнопку «Учить» или карточки словаря)
   useEffect(() => {
     if (st.srsClean1) return;

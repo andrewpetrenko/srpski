@@ -74,6 +74,8 @@ export function useStore() {
     setGoal: (goal) => update((s) => { s.goal = goal; return s; }),
     setSound: (v) => update((s) => { s.sound = v; return s; }),
     setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
+    markBackup: () => update((s) => { s.backupAt = Date.now(); s.backupSnooze = 0; return s; }),
+    snoozeBackup: (days) => update((s) => { s.backupSnooze = Date.now() + days * 864e5; return s; }),
     setGameBest: (id, v) => update((s) => { s.games = { ...(s.games || {}), [id]: v }; return s; }),
     setListenOff: (until) => update((s) => { s.listenOffUntil = until; return s; }),
     setPlacementAsked: () => update((s) => { s.placementAsked = true; return s; }),
