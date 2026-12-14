@@ -239,7 +239,7 @@ function Highlight({ text, targets }) {
   const parts = text.split(/([\p{L}]+)/u);
   return <>{parts.map((p, i) => {
     const k = ctxKey(p);
-    const hit = k.length > 1 && targets.some((t) => t === k || (k.length > 3 && ctxStem(t) === ctxStem(k)));
+    const hit = k.length > 1 && targets.some((t) => t === k || (k.length > 3 && ctxStem(t) === ctxStem(k)) || (t.length > 3 && k.startsWith(t) && k.length - t.length <= 3));
     return hit ? <b key={i} className="text-accent-ink bg-accent-soft rounded px-0.5"><Sr text={p} hl={false} /></b> : <Sr key={i} text={p} hl={false} />;
   })}</>;
 }
@@ -279,10 +279,32 @@ function Context({ task, next, setAction }) {
 
 // ---------- знакомство ----------
 
+/** Слово с ударением: ударная гласная подчёркнута цветом вместо знака ́ */
+function AccWord({ text }) {
+  const lat = useScript() === 'lat';
+  const conv = (t) => (lat ? toLatin(t) : t);
+  const out = []; let buf = '';
+  const chars = [...text];
+  chars.forEach((c, i) => {
+    if (c === '\u0301') return;
+    if (chars[i + 1] === '\u0301') {
+      if (buf) out.push(conv(buf)); buf = '';
+      out.push(<span key={i} className="text-accent underline decoration-[3px] underline-offset-[6px]">{conv(c)}</span>);
+    } else buf += c;
+  });
+  if (buf) out.push(conv(buf));
+  return <span lang="sr">{out}</span>;
+}
+
+const ACC_HINT = 'srpski-acc-hint';
+
 function Intro({ task, next, setAction, store }) {
   const w = task.word;
+  const [hint] = useState(() => { try { return !localStorage.getItem(ACC_HINT); } catch { return false; } });
+  const targets = (w.sr.match(/[\p{L}]+/gu) || []).map(ctxKey).filter((k) => k.length > 1);
   useEffect(() => {
-    setAction({ label: 'Запомнил(а)', onClick: () => { store.markSeen(task.key); next(); } });
+    setAction({ label: 'Дальше', onClick: () => { store.markSeen(task.key); next(); } });
+    if (w.acc && hint) { try { localStorage.setItem(ACC_HINT, '1'); } catch { /* приватный режим */ } }
     const t = setTimeout(() => speak(w.sr), 350);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line
@@ -292,25 +314,38 @@ function Intro({ task, next, setAction, store }) {
         <Mascot mood="curious" size={56} className="group-data-[compact]:hidden" />
         <span className="px-3 py-1.5 rounded-xl bg-violet-soft text-violet-ink text-[14px] font-black inline-flex items-center gap-1.5"><Sparkles size={16} /> Новое слово</span>
       </div>
-      <div className="bg-card rounded-3xl chunk p-6 group-data-[compact]:p-4 text-center anim-pop">
-        <Sr text={w.acc || w.sr} className="block text-[36px] group-data-[compact]:text-[28px] font-black leading-tight" />
-        {w.acc && <p className="text-[12.5px] font-bold text-faint mt-1">знак ́ — ударный слог</p>}
-        <button onClick={() => speak(w.sr)} className="btn3d mt-4 group-data-[compact]:mt-2 group-data-[compact]:h-10 inline-flex items-center gap-2 h-11 px-5 rounded-2xl bg-accent text-white text-[15px] font-extrabold [--sh:#1E4FA8]">
-          <Volume2 size={19} strokeWidth={2.6} /> Послушать
-        </button>
-        <p className="text-[22px] font-bold mt-5 group-data-[compact]:mt-3 group-data-[compact]:text-[19px] text-ink/85">{w.ru}</p>
-        {w.note && <p className="text-[14.5px] text-muted mt-1"><Rich text={w.note} /></p>}
-      </div>
-      {w.ex && (
-        <div className="mt-4 group-data-[compact]:mt-2 group-data-[compact]:py-2 group-data-[tiny]:hidden flex items-start gap-2 rounded-2xl bg-card chunk px-4 py-3">
-          <div className="flex-1">
-            <p className="text-[12px] uppercase tracking-wide text-faint mb-0.5">Пример</p>
-            <Sr text={w.ex.sr} className="block text-[16px]" />
-            <span className="block text-[14.5px] text-muted mt-0.5">{w.ex.ru}</span>
+      <div className="bg-card rounded-3xl chunk overflow-hidden anim-pop">
+        <div className="p-5 group-data-[compact]:p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              <button type="button" onClick={() => speak(w.sr)} className="text-left block text-[34px] group-data-[compact]:text-[28px] font-black leading-[1.15] break-words">
+                <AccWord text={w.acc || w.sr} />
+              </button>
+              <p className="text-[19px] group-data-[compact]:text-[17px] font-bold text-muted leading-snug mt-1">{w.ru}</p>
+            </div>
+            <div className="flex gap-1.5 shrink-0 pt-1">
+              <button type="button" onClick={() => speak(w.sr, 0.55)} aria-label="Медленно" title="Медленно" className="w-11 h-11 rounded-full bg-ink/[.06] text-muted flex items-center justify-center active:scale-95 transition"><Turtle size={20} strokeWidth={2.3} /></button>
+              <button type="button" onClick={() => speak(w.sr)} aria-label="Послушать" title="Послушать" className="w-11 h-11 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center active:scale-95 transition"><Volume2 size={21} strokeWidth={2.4} /></button>
+            </div>
           </div>
-          <SpeakBtn text={w.ex.sr} size={16} className="w-8 h-8" />
+          {w.gram?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {w.gram.map((g) => <span key={g} className="text-[12.5px] font-bold text-muted bg-ink/[.06] px-2.5 py-1 rounded-lg"><Rich text={g} /></span>)}
+            </div>
+          )}
+          {w.note && <p className="text-[14.5px] text-muted mt-2"><Rich text={w.note} /></p>}
+          {w.acc && hint && <p className="text-[12.5px] font-bold text-faint mt-3">Подчёркнута ударная гласная</p>}
         </div>
-      )}
+        {w.ex && (
+          <div className="group-data-[tiny]:hidden flex items-start gap-2 bg-ink/[.035] border-t-[1.5px] border-line/60 px-5 py-3.5 group-data-[compact]:py-2.5">
+            <div className="flex-1 min-w-0">
+              <p className="text-[16.5px] leading-snug"><Highlight text={w.ex.sr} targets={targets} /></p>
+              <p className="text-[14.5px] text-muted mt-0.5 leading-snug">{w.ex.ru}</p>
+            </div>
+            <SpeakBtn text={w.ex.sr} size={16} className="w-9 h-9" label="Послушать пример" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
