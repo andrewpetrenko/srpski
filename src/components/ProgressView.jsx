@@ -15,7 +15,7 @@ import { LevelLadder } from './Levels.jsx';
 import { levelState } from '../lib/levels.js';
 import { canListen } from '../lib/listen.js';
 import { MicTest } from './SpeechCheck.jsx';
-import Backup from './Backup.jsx';
+import Backup, { backupDue } from './Backup.jsx';
 import { Cevap, Plate } from './Icons.jsx';
 import Mascot from './Mascot.jsx';
 import { sfx } from '../lib/fx.js';
@@ -74,19 +74,20 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
 
       <Card className="mb-3 divide-y-[1.5px] divide-line/70 overflow-hidden">
         <Row icon={<GraduationCap size={19} />} title="Уровень языка" value={`${ls.current ? ls.current.id : 'старт'}${ls.target ? ` → ${ls.target.id}` : ''}`} onClick={() => setSheet('level')} />
-        <Row icon={<Target size={19} />} title="Тест на уровень" value={st.placement ? st.placement.level : 'пройти'} onClick={startPlacement} />
-        <Row icon={<ListChecks size={19} />} title="Умения" value={`${skillsGot} из ${skillsTotal}`} onClick={() => setSheet('skills')} />
-        <Row icon={<Award size={19} />} title="Значки" value={`${gotN} из ${ACHIEVEMENTS.length}`} onClick={() => setSheet('badges')} />
-        <Row icon={<Library size={19} />} title="Словарь и уроки" value={`${totalWords} слов`} onClick={() => setSheet('vocab')} />
+        <Row icon={<Award size={19} />} title="Достижения" value={`${gotN} из ${ACHIEVEMENTS.length}`} onClick={() => setSheet('badges')} />
         <Row icon={<UserRound size={19} />} title="О себе" value={st.profile ? st.profile.name || '✓' : 'заполнить'} onClick={openProfile} />
-        <Row icon={<MapIcon size={19} />} title="План курса" onClick={() => setSheet('plan')} />
-        <Row icon={<Shield size={19} />} title="Резервная копия" onClick={() => setSheet('backup')} />
+        <Row icon={<Shield size={19} />} title="Резервная копия" value={backupDue(st) ? <span className="inline-flex items-center gap-1.5 text-err font-bold"><span className="w-2 h-2 rounded-full bg-err" />пора</span> : st.backupAt ? 'сохранена' : ''} onClick={() => setSheet('backup')} />
       </Card>
 
       <Card className="p-4 mb-3 flex flex-col gap-4">
         <div>
           <p className="text-[13px] font-bold text-muted mb-1.5">Цель дня, чевапов</p>
           <Segmented value={goal} onChange={store.setGoal} className="w-full [&_button]:flex-1" options={[{ value: 5, label: '5' }, { value: 10, label: '10' }, { value: 20, label: '20' }]} />
+        </div>
+        <div>
+          <p className="text-[13px] font-bold text-muted mb-1.5">Сербский текст</p>
+          <Segmented value={st.script} onChange={store.setScript} className="w-full [&_button]:flex-1"
+            options={[{ value: 'cyr', label: 'Кириллица' }, { value: 'lat', label: 'Latinica' }]} />
         </div>
         <div>
           <p className="text-[13px] font-bold text-muted mb-1.5">Тема</p>
@@ -112,11 +113,17 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
         </div>
       </Card>
 
-      <div className="flex justify-center mt-6"><ResetButton onReset={store.resetProgress} /></div>
+      <div className="flex justify-center items-center gap-5 mt-6">
+        <button type="button" onClick={() => openModal?.('import')} className="text-[14px] font-semibold text-muted">Загрузить свой урок</button>
+        <ResetButton onReset={store.resetProgress} />
+      </div>
 
-      {sheet === 'level' && <Sheet title="Уровень языка" onClose={close}><LevelLadder store={store} course={course} startUnit={(u) => { close(); startUnit(u); }} bare /></Sheet>}
-      {sheet === 'skills' && <Sheet title="Умения" onClose={close}><Skills store={store} course={course} /></Sheet>}
-      {sheet === 'badges' && <Sheet title="Значки" onClose={close}>
+      {sheet === 'level' && <Sheet title="Уровень языка" onClose={close}>
+        <LevelLadder store={store} course={course} startUnit={(u) => { close(); startUnit(u); }} bare />
+        <Button variant="soft" className="w-full h-12 mt-4" onClick={() => { close(); startPlacement(); }}><Target size={18} /> {st.placement ? `Пройти тест заново · было ${st.placement.level}` : 'Пройти тест на уровень'}</Button>
+      </Sheet>}
+      {sheet === 'badges' && <Sheet title="Достижения" onClose={close}>
+      <p className="text-[13px] font-bold text-muted mb-3">Значки · {gotN} из {ACHIEVEMENTS.length}</p>
       <div>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-5">
           {ACHIEVEMENTS.map((a) => (
@@ -128,73 +135,8 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
           ))}
         </div>
       </div>
-      </Sheet>}
-      {sheet === 'vocab' && <Sheet title="Словарь и уроки" onClose={close}>
-      <div className="mb-6">
-        <div className="flex h-4 rounded-full overflow-hidden bg-ink/[.06] gap-0.5">
-          {LEVELS.map((l) => ws[l.k] > 0 && <div key={l.k} className={l.cls} style={{ width: `${(ws[l.k] / totalWords) * 100}%` }} />)}
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-          {LEVELS.map((l) => (
-            <div key={l.k} className="flex items-center gap-2 text-[14px]">
-              <span className={cx('w-2.5 h-2.5 rounded-full', l.cls)} /><span className="text-muted">{l.label}</span><span className="font-semibold tabular-nums ml-auto sm:ml-0">{ws[l.k]}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div>
-        <div className="space-y-5">
-          {course.lessons.map(({ lesson, units, done }) => {
-            const words = lesson.vocab.filter((w) => w.id);
-            const known = words.filter((w) => ['known', 'mastered'].includes(strength(st.srs[keyWord(lesson, w)]))).length;
-            return (
-              <div key={lesson.id}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-medium">Урок {lesson.number}. <Sr text={lesson.title} /></p>
-                  <span className="text-[13px] text-muted tabular-nums whitespace-nowrap">{done}/{units.length}</span>
-                </div>
-                <div className="h-2 rounded-full bg-ink/[.06] mt-1.5 overflow-hidden">
-                  <div className="h-full bg-accent rounded-full" style={{ width: `${(done / units.length) * 100}%` }} />
-                </div>
-                <p className="text-[13px] text-muted mt-1">слов выучено: {known} из {words.length}</p>
-                <ul className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
-                  {units.filter((u) => u.type !== 'words').map((u) => {
-                    const r = st.units[u.id];
-                    const Icon = UNIT_ICON[u.type];
-                    return (
-                      <li key={u.id} className="flex items-center gap-2 text-[14px] py-0.5">
-                        <Icon size={15} className="text-faint shrink-0" />
-                        <span className="flex-1 truncate">{u.titleSr ? <Sr text={u.title} /> : u.title}</span>
-                        <span className={cx('tabular-nums text-[13px] font-medium', !r ? 'text-faint' : r.best >= 0.8 ? 'text-ok' : 'text-warn')}>{r ? `${Math.round(r.best * 100)}%` : '—'}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      </Sheet>}
-      {sheet === 'plan' && <Sheet title="План курса" onClose={close}>
-      <div>
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
-          <div />
-          <div className="flex gap-2">
-            <Button variant="line" className="h-10 px-3 text-[14px]" onClick={() => openModal?.('format')}><FileJson size={16} /> Формат</Button>
-            <Button variant="soft" className="h-10 px-3 text-[14px]" onClick={() => openModal?.('import')}><Upload size={16} /> Загрузить</Button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-1.5">
-          {catalog.map((c) => (
-            <div key={c.number} className="min-w-0 flex items-center gap-3 px-3 py-2 rounded-2xl bg-ink/[.035]">
-              <span className="w-8 h-8 rounded-xl bg-card flex items-center justify-center text-[13px] font-bold text-faint">{c.number}</span>
-              <div className="flex-1 min-w-0"><p className="text-[14.5px] font-bold text-ink/70 truncate"><Sr text={c.title} /></p><p className="text-[12px] text-faint truncate">{c.titleRu}</p></div>
-              <Lock size={15} className="text-faint shrink-0" />
-            </div>
-          ))}
-        </div>
-      </div>
+      <p className="text-[13px] font-bold text-muted mt-8 mb-2">Умения · {skillsGot} из {skillsTotal}</p>
+      <Skills store={store} course={course} />
       </Sheet>}
       {sheet === 'mic' && <Sheet title="Проверка микрофона" onClose={close}><MicTest /></Sheet>}
       {sheet === 'backup' && <Sheet title="Резервная копия" onClose={close}><Backup store={store} bare /></Sheet>}

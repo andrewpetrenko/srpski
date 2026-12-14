@@ -266,7 +266,7 @@ export function NotebookCard({ store, nb, go, startMine }) {
 
 // ---------- страница блокнота ----------
 /** Вкладка «Слова»: свои слова из жизни, слова уроков и поиск по всему словарю */
-export function NotebookPage({ store, nb, go, startMine, lessons = [], lockedCount = 0, startLessonWords }) {
+export function NotebookPage({ review, store, nb, go, startMine, lessons = [], lockedCount = 0, startLessonWords }) {
   const st = store.state;
   const words = st.myWords || [];
   const [q, setQ] = useState('');
@@ -299,6 +299,7 @@ export function NotebookPage({ store, nb, go, startMine, lessons = [], lockedCou
   return (
     <div>
       <h1 className="font-display text-[24px] font-extrabold leading-tight mb-4">Слова</h1>
+      {review && <div className="mb-5">{review}</div>}
 
       <div className="relative mb-3">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />

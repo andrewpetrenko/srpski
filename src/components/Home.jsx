@@ -3,7 +3,6 @@ import { MapPin, UserRound, ShieldCheck, BookOpen, MessagesSquare, Puzzle, Type,
 import { Sr, Rich, Button, SpeakBtn, cx, Sheet } from './ui.jsx';
 import { MISSIONS } from '../data/life.js';
 import { sfx, confetti } from '../lib/fx.js';
-import { downloadBackup, backupDue } from './Backup.jsx';
 import Mascot from './Mascot.jsx';
 import { noteOfDay } from '../data/goose.js';
 import CityMap from './CityMap.jsx';
@@ -121,7 +120,6 @@ export default function Home({ store, course, catalog, startUnit, startReview, d
               К текущему месту
             </button>
           )}
-          {(backupDue(st) || Date.now() - (st.backupAt || 0) < 6000) && <BackupNudge store={store} />}
           <Today next={next} dueCount={dueCount} place={next ? placeOf(next) : null} startUnit={startUnit} startReview={startReview}
             anyDone={course.anyDone} gooseNew={gooseNew} onGoose={() => { setSheet('goose'); store.closeGoose(); }} />
         </div>
@@ -135,24 +133,6 @@ export default function Home({ store, course, catalog, startUnit, startReview, d
 }
 
 /** «Сегодня»: одна главная кнопка. Повторение идёт первым, если слова пора освежить. */
-/** Раз в неделю: «сохрани копию прогресса» — одна кнопка скачивает файл */
-function BackupNudge({ store }) {
-  const [done, setDone] = useState(false);
-  const last = store.state.backupAt;
-  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
-  return (
-    <div className="mb-2 rounded-2xl bg-card chunk pl-3 pr-2 py-2 flex items-center gap-2.5 anim-pop">
-      <span className="w-9 h-9 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center"><ShieldCheck size={19} /></span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[14.5px] font-extrabold leading-tight">{done ? 'Прогресс сохранён' : 'Сохрани прогресс'}</span>
-        <span className="block text-[12.5px] text-muted leading-tight">{done ? 'файл в «Загрузках»' : days === null ? 'файл на случай очистки' : `копия — ${days} ${plural(days, 'день', 'дня', 'дней')} назад`}</span>
-      </span>
-      {!done && <button onClick={() => store.snoozeBackup(3)} className="h-9 px-2.5 rounded-xl text-[13.5px] font-bold text-muted">Позже</button>}
-      {!done && <button onClick={() => setDone(downloadBackup(store))} className="h-9 px-3 rounded-xl bg-accent text-white text-[13.5px] font-extrabold">Сохранить</button>}
-    </div>
-  );
-}
-
 function Today({ next, dueCount, place, startUnit, startReview, anyDone, gooseNew, onGoose }) {
   const review = dueCount > 0;
   const title = review ? `Повторение · ${dueCount} ${plural(dueCount, 'слово', 'слова', 'слов')}`

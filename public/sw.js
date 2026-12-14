@@ -1,6 +1,6 @@
-// Сервис-воркер «Говори српски»: приложение открывается без интернета,
+// Сервис-воркер «Српски с Гуле»: приложение открывается без интернета,
 // а при наличии сети всегда загружается свежая версия (network-first для страницы).
-const CACHE = 'srpski-v3';
+const CACHE = 'srpski-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 self.addEventListener('install', (e) => {

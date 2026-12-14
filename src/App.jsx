@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { backupDue } from './components/Backup.jsx';
 import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
 import Place from './components/Place.jsx';
 import Tour from './components/Tour.jsx';
@@ -53,7 +54,6 @@ const BUILT_IN = [lesson0, lesson1, lesson2, lesson3, lesson4, lesson5, lesson6,
 
 const TABS = [
   { id: 'learn', label: 'Карта', Icon: MapIcon },
-  { id: 'review', label: 'Повторение', Icon: RotateCcw },
   { id: 'words', label: 'Слова', Icon: NotebookPen },
   { id: 'progress', label: 'Профиль', Icon: UserRound },
 ];
@@ -67,6 +67,7 @@ function parseHash() {
   if (pm) return { tab: 'place', lessonId: pm[1] };
   const sm = h.match(/^story-(l\w+)$/);
   if (sm) return { tab: 'story', lessonId: sm[1] };
+  if (h === 'review') return { tab: 'words' }; // старая вкладка «Повторение» теперь внутри «Слов»
   return { tab: TABS.some((t) => t.id === h) ? h : 'learn' };
 }
 
@@ -236,28 +237,18 @@ export default function App() {
         <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
           <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-2.5 min-[380px]:gap-4">
             <button onClick={() => go('learn')} className="flex items-center gap-1.5 text-[18px] sm:text-[20px] font-black tracking-tight whitespace-nowrap" aria-label="На главную">
-              <Mascot size={34} className="-my-1" /><span className="font-display text-[17px] font-extrabold"><Sr text="Српски" /></span>
+              <Mascot size={34} className="-my-1" /><span className="font-display text-[17px] font-extrabold"><Sr text="Српски с Гуле" /></span>
             </button>
             <nav className="hidden sm:flex items-center gap-1 ml-2">
               {TABS.map((t) => (
                 <button key={t.id} onClick={() => go(t.id)} className={cx('relative h-10 px-3 rounded-xl text-[15px] font-extrabold inline-flex items-center gap-1.5 transition-colors border-2',
                   activeTab === t.id ? 'bg-night text-night-ink border-transparent' : 'text-muted hover:text-ink border-transparent')}>
                   <t.Icon size={16} />{t.label}
-                  {t.id === 'review' && due.length > 0 && <Badge n={due.length} />}
+                  {t.id === 'words' && due.length > 0 && <Badge n={due.length} />}
+                  {t.id === 'progress' && backupDue(st) && <Dot />}
                 </button>
               ))}
             </nav>
-            <div className="ml-auto" />
-            <Segmented
-              value={st.script}
-              onChange={store.setScript}
-              className="[&_button]:px-2.5 sm:[&_button]:px-3"
-              options={[{ value: 'cyr', label: 'Ћир' }, { value: 'lat', label: 'Lat' }]}
-            />
-            <button onClick={() => store.setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} title={dark ? 'Светлая тема' : 'Тёмная тема'}
-              className="-mr-1.5 w-9 h-9 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-ink/[.06] active:scale-95 transition shrink-0">
-              {dark ? <Sun size={20} strokeWidth={2.4} /> : <Moon size={19} strokeWidth={2.4} />}
-            </button>
           </div>
         </header>
 
@@ -267,8 +258,7 @@ export default function App() {
               startUnit={startUnit} startReview={startReview} dueCount={due.length}
               openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
           )}
-          {route.tab === 'review' && <ReviewHub startGame={() => setGame('runner')} store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} startLessonWords={startLessonWords} nb={nb} go={go} startMine={startMine} />}
-          {route.tab === 'words' && <NotebookPage store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
+          {route.tab === 'words' && <NotebookPage review={<ReviewHub bare startGame={() => setGame('runner')} store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} />} store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
           {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
           {route.tab === 'story' && storyOf(route.lessonId) && <StoryPage story={storyOf(route.lessonId)} lessons={lessons} store={store} go={go} />}
@@ -277,10 +267,10 @@ export default function App() {
 
         {/* нижняя навигация на телефоне */}
         <nav className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-paper border-t-[1.5px] border-line pb-[env(safe-area-inset-bottom)]">
-          <div className="grid grid-cols-4">
+          <div className="grid grid-cols-3">
             {TABS.map((t) => (
               <button key={t.id} onClick={() => go(t.id)} className={cx('relative h-16 flex flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold', activeTab === t.id ? 'text-ink' : 'text-faint')}>
-                <span className={cx('relative w-14 h-8 rounded-xl flex items-center justify-center', activeTab === t.id && 'bg-night text-night-ink')}><t.Icon size={22} strokeWidth={activeTab === t.id ? 2.8 : 2.2} />{t.id === 'review' && due.length > 0 && <Badge n={due.length} className="-top-1.5 -right-3" />}</span>
+                <span className={cx('relative w-14 h-8 rounded-xl flex items-center justify-center', activeTab === t.id && 'bg-night text-night-ink')}><t.Icon size={22} strokeWidth={activeTab === t.id ? 2.8 : 2.2} />{t.id === 'words' && due.length > 0 && <Badge n={due.length} className="-top-1.5 -right-3" />}{t.id === 'progress' && backupDue(st) && <Dot className="top-0.5 right-3" />}</span>
                 {t.label}
               </button>
             ))}
@@ -336,6 +326,8 @@ export default function App() {
     </ScriptCtx.Provider>
   );
 }
+
+const Dot = ({ className = 'top-1.5 right-1' }) => <span className={cx('absolute w-2.5 h-2.5 rounded-full bg-err ring-2 ring-paper', className)} aria-label="Пора сохранить копию" />;
 
 function Badge({ n, className }) {
   return <span className={cx('absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-err text-white text-[11px] leading-[18px] text-center tabular-nums font-semibold', className)}>{n > 99 ? '99+' : n}</span>;

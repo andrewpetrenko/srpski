@@ -9,7 +9,7 @@ import { NotebookCard } from './MyWords.jsx';
 
 const DAY = 864e5;
 
-export default function ReviewHub({ store, lessons, startReview, startWeak, startLessonWords, nb, go, startMine, startGame }) {
+export default function ReviewHub({ store, lessons, startReview, startWeak, startGame, bare }) {
   const st = store.state;
   const now = Date.now();
   const due = dueKeys(st, now);
@@ -25,10 +25,10 @@ export default function ReviewHub({ store, lessons, startReview, startWeak, star
   const [info, setInfo] = useState(false);
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      {!bare && <div className="flex items-center justify-between mb-4">
         <h1 className="font-display text-[24px] font-extrabold leading-tight">Повторение</h1>
         <button onClick={() => setInfo(true)} aria-label="Как это работает" className="w-10 h-10 rounded-xl border-[1.5px] border-line bg-card flex items-center justify-center text-muted"><Info size={19} strokeWidth={2.4} /></button>
-      </div>
+      </div>}
 
       <Card className="p-4 mb-3">
         {due.length > 0 ? (
@@ -43,8 +43,11 @@ export default function ReviewHub({ store, lessons, startReview, startWeak, star
         ) : (
           <div className="flex items-center gap-3">
             <Mascot mood={all.length ? 'happy' : 'sleep'} size={52} />
-            <p className="font-semibold text-[16px]">{all.length ? 'Всё повторено' : 'Пока пусто'}</p>
-            {all.length > 0 && <span className="ml-auto text-[13px] text-muted">завтра: {forecast.tomorrow}</span>}
+            <div className="flex-1 min-w-0">
+              <p className="font-extrabold text-[16px] leading-tight">{all.length ? 'Всё повторено' : 'Повторять пока нечего'}</p>
+              <p className="text-[13px] text-muted leading-snug mt-0.5">{all.length ? `завтра вернутся: ${forecast.tomorrow}` : 'Слова из уроков вернутся сюда, когда начнёшь их забывать'}</p>
+            </div>
+            {bare && all.length > 0 && <button onClick={() => setInfo(true)} aria-label="Как работает повторение" className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-muted"><Info size={19} strokeWidth={2.4} /></button>}
           </div>
         )}
       </Card>
