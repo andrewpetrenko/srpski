@@ -156,7 +156,7 @@ function Today({ next, dueCount, place, startUnit, startReview, anyDone, gooseNe
     <section data-tour="today" aria-label="Сегодня" className="rounded-[22px] bg-night text-night-ink pl-2 pr-2.5 py-2.5 flex items-center gap-2.5 shadow-[0_10px_24px_-10px_rgba(16,18,32,.55)]">
       <button onClick={onGoose} aria-label="Гуле: слово и задание дня" className="relative shrink-0 w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
         <Mascot size={42} />
-        {gooseNew && <span className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-accent border-2 border-night" />}
+        {gooseNew && <span aria-hidden className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-accent border-[2.5px] border-night" />}
       </button>
       <div className="flex-1 min-w-0">
         <p className="font-display text-[14.5px] font-bold leading-tight line-clamp-2">{title}</p>
