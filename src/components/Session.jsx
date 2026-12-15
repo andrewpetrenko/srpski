@@ -19,6 +19,7 @@ import { todayGoal } from '../lib/game.js';
 import { plural, UnitTitle } from './Home.jsx';
 import { canListen } from '../lib/listen.js';
 import { ReportLink, ReportSheet } from './Report.jsx';
+import { ReminderNudge } from './Reminders.jsx';
 import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
 const GRADED = new Set(['choice', 'tiles', 'type']);
@@ -1155,6 +1156,8 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
           <CanDo goals={goals} lessonId={lessonId} store={store} />
         </div>
       )}
+
+      {pass && <ReminderNudge store={store} />}
 
       {stats.mistakes.length > 0 && (
         <div className="text-left mt-4 bg-card rounded-2xl chunk divide-y-2 divide-line/60">

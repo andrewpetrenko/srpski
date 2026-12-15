@@ -1,6 +1,19 @@
-# Сервер «Српски с Гуле»: принимает сообщения об ошибках и пересылает их в Telegram.
+# Сервер «Српски с Гуле»: сообщения об ошибках → Telegram, ежедневные напоминания (Web Push).
 # Публикуется из GitHub Actions (.github/workflows/worker.yml).
 name = "srpski-gule"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Хранилище подписок и ключей уведомлений — один Durable Object с SQLite
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Каждые 30 минут проверяем, кому пора напомнить
+[triggers]
+crons = ["*/30 * * * *"]

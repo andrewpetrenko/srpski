@@ -1,4 +1,6 @@
-// Сообщения об ошибках из приложения → Telegram автору.
+// Сообщения об ошибках из приложения → Telegram автору; напоминания о занятиях (Web Push) — в hub.js.
+import { Hub } from './hub.js';
+export { Hub };
 // Секреты (задаются в GitHub → передаются при публикации): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
 
 const ORIGINS = ['https://andrewpetrenko.github.io', 'http://localhost:5173', 'http://localhost:4173'];
@@ -28,7 +30,7 @@ function cors(origin) {
   const ok = ORIGINS.includes(origin);
   return {
     'Access-Control-Allow-Origin': ok ? origin : ORIGINS[0],
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -40,11 +42,25 @@ function json(data, status, origin) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    const hub = env.HUB.get(env.HUB.idFromName('main'));
+    ctx.waitUntil(hub.tick());
+  },
+
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, app: 'srpski-gule' }, 200, origin);
+    // напоминания: всё хранится в одном Durable Object
+    if (url.pathname === '/vapid' || url.pathname.startsWith('/push/')) {
+      if (origin && !ORIGINS.includes(origin)) return json({ ok: false, error: 'origin' }, 403, origin);
+      const hub = env.HUB.get(env.HUB.idFromName('main'));
+      const res = await hub.fetch(req);
+      const out = new Response(res.body, res);
+      for (const [k, v] of Object.entries(cors(origin))) out.headers.set(k, v);
+      return out;
+    }
     if (req.method !== 'POST' || url.pathname !== '/report') return json({ ok: false, error: 'not found' }, 404, origin);
 
     if (origin && !ORIGINS.includes(origin)) return json({ ok: false, error: 'origin' }, 403, origin);

@@ -76,6 +76,7 @@ export function useStore() {
     setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
     markBackup: () => update((s) => { s.backupAt = Date.now(); s.backupSnooze = 0; return s; }),
     snoozeBackup: (days) => update((s) => { s.backupSnooze = Date.now() + days * 864e5; return s; }),
+    setPush: (patch) => update((s) => { s.push = { ...(s.push || {}), ...patch }; return s; }),
     setGameBest: (id, v) => update((s) => { s.games = { ...(s.games || {}), [id]: v }; return s; }),
     setListenOff: (until) => update((s) => { s.listenOffUntil = until; return s; }),
     setPlacementAsked: () => update((s) => { s.placementAsked = true; return s; }),

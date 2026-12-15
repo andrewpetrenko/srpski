@@ -17,6 +17,7 @@ import { canListen } from '../lib/listen.js';
 import { MicTest } from './SpeechCheck.jsx';
 import Backup, { backupDue } from './Backup.jsx';
 import { ReportSheet } from './Report.jsx';
+import { ReminderSettings } from './Reminders.jsx';
 import { Cevap, Plate } from './Icons.jsx';
 import Mascot from './Mascot.jsx';
 import { sfx } from '../lib/fx.js';
@@ -86,6 +87,7 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
           <p className="text-[13px] font-bold text-muted mb-1.5">Цель дня, чевапов</p>
           <Segmented value={goal} onChange={store.setGoal} className="w-full [&_button]:flex-1" options={[{ value: 5, label: '5' }, { value: 10, label: '10' }, { value: 20, label: '20' }]} />
         </div>
+        <ReminderSettings store={store} />
         <div>
           <p className="text-[13px] font-bold text-muted mb-1.5">Сербский текст</p>
           <Segmented value={st.script} onChange={store.setScript} className="w-full [&_button]:flex-1"
