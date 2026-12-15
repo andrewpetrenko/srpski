@@ -3,7 +3,7 @@ import { Hub } from './hub.js';
 export { Hub };
 // Секреты (задаются в GitHub → передаются при публикации): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
 
-const ORIGINS = ['https://andrewpetrenko.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+const ORIGINS = ['https://andrewpetrenko.github.io', 'https://localhost', 'http://localhost:5173', 'http://localhost:4173'];
 const KINDS = {
   translation: 'Неверный перевод',
   accepted: 'Мой ответ правильный, но не засчитан',

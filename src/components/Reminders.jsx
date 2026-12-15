@@ -4,16 +4,19 @@ import { Button, cx } from './ui.jsx';
 import Mascot from './Mascot.jsx';
 import { pushSupported, pushPermission, enablePush, disablePush, testPush, snapshot, isIOS, isStandalone, habit, reminderHour, hh, hm } from '../lib/push.js';
 import { dueKeys } from '../lib/course.js';
+import { isNative } from '../lib/native.js';
 
 const HOURS = [7, 8, 9, 12, 13, 17, 18, 19, 20, 21, 22];
 
 function why() {
+  if (isNative()) return 'native';
   if (pushSupported()) return pushPermission() === 'denied' ? 'denied' : null;
   if (isIOS() && !isStandalone()) return 'ios';
   return 'unsupported';
 }
 
 const HINT = {
+  native: 'В приложении напоминания появятся в следующем обновлении. Пока их можно включить в браузерной версии.',
   ios: 'На iPhone напоминания работают, когда приложение добавлено на экран «Домой»: «Поделиться» → «На экран Домой».',
   unsupported: 'Этот браузер не умеет показывать уведомления. Открой приложение в Chrome.',
   denied: 'Уведомления запрещены в настройках браузера. Разреши их для сайта (значок замка в адресной строке → «Уведомления»), потом включи здесь.',
@@ -81,7 +84,7 @@ export function ReminderNudge({ store }) {
   const p = store.state.push || {};
   const [state, setState] = useState('ask');
   const hour = 19;
-  if (p.on || p.asked || !pushSupported() || pushPermission() === 'denied') return state === 'done' ? <Done /> : null;
+  if (isNative() || p.on || p.asked || !pushSupported() || pushPermission() === 'denied') return state === 'done' ? <Done /> : null;
 
   const yes = async () => {
     setState('busy');

@@ -2,14 +2,43 @@
 // Проверяем не звуки, а слова: какие слова фразы удалось разобрать.
 import { normalize, strip, segments } from './check.js';
 
+import { isNative } from './native.js';
+import { SpeechRecognition as NativeRec } from '@capacitor-community/speech-recognition';
+
 const Rec = () => (typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null);
-export const canListen = () => !!Rec() && (typeof window === 'undefined' || window.isSecureContext !== false);
+export const canListen = () => isNative() || (!!Rec() && (typeof window === 'undefined' || window.isSecureContext !== false));
+
+// В приложении — системное распознавание Android через плагин
+function listenNative({ onPartial, onDone, onError, lang }) {
+  let finished = false;
+  let last = [];
+  const subs = [];
+  const finish = (fn) => { if (finished) return; finished = true; subs.forEach((h) => h.remove?.()); fn(); };
+  (async () => {
+    try {
+      const { available } = await NativeRec.available();
+      if (!available) return finish(() => onError?.('unsupported'));
+      const perm = await NativeRec.requestPermissions();
+      if (perm?.speechRecognition && perm.speechRecognition !== 'granted') return finish(() => onError?.('not-allowed'));
+      subs.push(await NativeRec.addListener('partialResults', (d) => { last = d.matches || last; onPartial?.(last[0] || ''); }));
+      subs.push(await NativeRec.addListener('listeningState', (d) => {
+        if (d.status === 'stopped') setTimeout(() => finish(() => (last.length ? onDone?.(last) : onError?.('no-speech'))), 250);
+      }));
+      const res = await NativeRec.start({ language: lang, maxResults: 5, partialResults: true, popup: false });
+      if (res?.matches?.length) { last = res.matches; finish(() => onDone?.(last)); }
+    } catch (e) {
+      finish(() => onError?.(/permission/i.test(String(e?.message)) ? 'not-allowed' : last.length ? 'aborted' : 'no-speech'));
+    }
+  })();
+  return () => { NativeRec.stop().catch(() => {}); };
+}
 
 /**
  * Слушать одну фразу. Возвращает функцию остановки.
  * onPartial(text) — промежуточный текст; onDone(alternatives[]) — варианты; onError(code).
  */
 export function listen({ onPartial, onDone, onError, lang = 'sr-RS' }) {
+  if (isNative()) return listenNative({ onPartial, onDone, onError, lang });
   const R = Rec();
   if (!R) { onError?.('unsupported'); return () => {}; }
   const r = new R();

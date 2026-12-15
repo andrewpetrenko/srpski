@@ -1,0 +1,7 @@
+{
+  "appId": "com.andrewpetrenko.srpski",
+  "appName": "Српски с Гуле",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false, "backgroundColor": "#1B1A26" },
+  "plugins": {}
+}
