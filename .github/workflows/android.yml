@@ -1,6 +1,7 @@
 # Сборка Android-приложения (APK) при каждом изменении приложения.
 # Готовый файл: https://github.com/andrewpetrenko/srpski/releases/download/android/srpski-s-gule.apk
-# Секрет репозитория: ANDROID_KEYSTORE_PASSWORD — пароль ключа подписи android/app/srpski-release.p12.
+# Секрет репозитория: ANDROID_KEYSTORE_PASSWORD — пароль ключа подписи.
+# Сам ключ (android/app/srpski-release.p12) создаётся при первой сборке с этим паролем и сохраняется в репозитории.
 name: Android APK
 
 on:
@@ -37,6 +38,18 @@ jobs:
         run: |
           SDKM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKM" --licenses > /dev/null || true
+      - name: Create signing key (first run)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ ! -f android/app/srpski-release.p12 ]; then
+            keytool -genkeypair -keystore android/app/srpski-release.p12 -storetype PKCS12 -alias srpski -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEYSTORE_PASSWORD" -dname "CN=Andrei Petrenko, O=Srpski s Gule, C=RS"
+            git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+            git add android/app/srpski-release.p12
+            git commit -m "Ключ подписи Android-приложения (защищён паролем из секретов)"
+            git push
+          fi
       - name: Build APK
         working-directory: android
         env:
