@@ -44,7 +44,7 @@ jobs:
         run: |
           URL="${{ steps.deploy.outputs.deployment-url }}"
           echo "WORKER_URL=$URL"
-          sleep 5
+          sleep 20
           curl -sS "$URL/vapid" -H "Origin: https://andrewpetrenko.github.io"; echo
           curl -sS -X POST "$URL/report" -H 'Content-Type: application/json' -H 'Origin: https://andrewpetrenko.github.io' \
             -d '{"kind":"test","comment":"Сервер опубликован, сообщения об ошибках будут приходить сюда.","ctx":{"where":"GitHub Actions","version":"worker"}}'
