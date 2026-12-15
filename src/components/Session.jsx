@@ -18,6 +18,7 @@ import { Cevap, Plate } from './Icons.jsx';
 import { todayGoal } from '../lib/game.js';
 import { plural, UnitTitle } from './Home.jsx';
 import { canListen } from '../lib/listen.js';
+import { ReportLink, ReportSheet } from './Report.jsx';
 import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
 const GRADED = new Set(['choice', 'tiles', 'type']);
@@ -118,7 +119,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
     const milestone = ok && nextCombo >= 5 && nextCombo % 5 === 0;
     if (milestone) { sfx.combo(nextCombo); if (nextCombo >= 10) confetti(1400, { count: 70, y: 0.75 }); }
     setCombo(nextCombo);
-    setFb({ ok, combo: nextCombo, milestone, xp: ok && !t.retry ? XP_CORRECT : 0, status: info.status || (ok ? 'correct' : 'wrong'), again: !!t.retry, body: info.body, speak: info.speak, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+    setFb({ ok, combo: nextCombo, milestone, xp: ok && !t.retry ? XP_CORRECT : 0, status: info.status || (ok ? 'correct' : 'wrong'), correct: info.correctText, again: !!t.retry, body: info.body, speak: info.speak, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
   }, [queue, idx, store, combo]);
 
   // клавиатура: Enter — главное действие
@@ -139,6 +140,23 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
 
   const progress = finished ? 1 : Math.min(1, idx / queue.length);
+
+  // «Сообщить об ошибке»: снимок текста задания на экране + что известно о шаге
+  const bodyRef = useRef(null);
+  const [report, setReport] = useState(null);
+  const openReport = () => {
+    const el = bodyRef.current;
+    const typed = el ? [...el.querySelectorAll('input, textarea')].map((i) => i.value).filter(Boolean) : [];
+    const screen = (el?.innerText || '').replace(/Сообщить об ошибке/g, '').replace(/\s+/g, ' ').trim();
+    setReport({
+      where: lessonId ? `урок ${lessonId}` : 'повторение',
+      unit: unitId || '',
+      taskType: task ? `${task.type}${task.kind ? `/${task.kind}` : ''}` : '',
+      prompt: screen.slice(0, 400),
+      correct: typeof fb?.correct === 'string' ? fb.correct : '',
+      answer: typed.length ? typed.join(' / ') : fb ? (fb.ok ? 'ответ засчитан' : 'ответ не засчитан') : 'ещё не отвечал',
+    });
+  };
 
   return (
     <div
@@ -167,7 +185,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
       </div>
 
       {/* тело */}
-      <div className="flex-1 overflow-y-auto flex flex-col">
+      <div ref={bodyRef} className="flex-1 overflow-y-auto flex flex-col">
         <div className="w-full flex-1 flex flex-col max-w-xl mx-auto px-4 pt-5 pb-5 group-data-[compact]:pt-3 group-data-[compact]:pb-3 group-data-[tiny]:pt-1 group-data-[tiny]:pb-2">
           {finished && onFinished ? null : finished ? (
             <Summary
@@ -175,7 +193,10 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
               onClose={onClose} nextUnit={nextUnit} onNextUnit={onNextUnit} onRetry={onRetry} unitId={unitId} goals={goals} lessonId={lessonId}
             />
           ) : task ? (
-            <CantListenCtx.Provider value={fb ? null : cantListen}><TaskView key={`${idx}-${qv}`} task={task} locked={!!fb} grade={grade} next={next} setAction={setAction} store={store} /></CantListenCtx.Provider>
+            <>
+              <CantListenCtx.Provider value={fb ? null : cantListen}><TaskView key={`${idx}-${qv}`} task={task} locked={!!fb} grade={grade} next={next} setAction={setAction} store={store} /></CantListenCtx.Provider>
+              <div className="flex justify-center pt-3 -mb-2 group-data-[tiny]:pt-1"><ReportLink onClick={openReport} /></div>
+            </>
           ) : null}
         </div>
       </div>
@@ -191,6 +212,8 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
           </div>
         )
       )}
+
+      {report && <ReportSheet ctx={report} store={store} onClose={() => setReport(null)} />}
 
       {confirmExit && (
         <div className="fixed inset-0 z-50 bg-ink/30 flex items-end sm:items-center justify-center" onClick={() => setConfirmExit(false)}>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backupDue } from './components/Backup.jsx';
+import { flushReports } from './lib/report.js';
 import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
 import Place from './components/Place.jsx';
 import Tour from './components/Tour.jsx';
@@ -124,6 +125,9 @@ export default function App() {
     }
     store.migrateUnits('split6', ids);
   }, []); // eslint-disable-line
+
+  // сообщения об ошибках, отправленные без сети
+  useEffect(() => { flushReports(); const on = () => flushReports(); window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, []);
 
   // просим браузер не удалять данные сайта сам при нехватке места
   useEffect(() => { try { navigator.storage?.persist?.().catch(() => {}); } catch { /* нет поддержки */ } }, []);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, RotateCcw, BookOpen, MessagesSquare, Puzzle, Library } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, RotateCcw, BookOpen, MessagesSquare, Puzzle, Library, Flag } from 'lucide-react';
 import { Sr, cx, Sheet, Row } from './ui.jsx';
+import { ReportSheet } from './Report.jsx';
 import { UNIT_ICON, plural, UnitTitle } from './Home.jsx';
 import { UNIT_META } from '../lib/course.js';
 import { LEVELS } from '../lib/levels.js';
@@ -33,6 +34,7 @@ export default function Place({ lesson, course, store, startUnit, go }) {
 
   const left = steps.filter((u) => !isDone(u)).reduce((a, u) => a + (UNIT_META[u.type]?.min || 5), 0);
   const [refOpen, setRefOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <div className="max-w-[520px] mx-auto">
@@ -69,9 +71,11 @@ export default function Place({ lesson, course, store, startUnit, go }) {
             <Row icon={<BookOpen size={19} />} title="Слова" value={`${lesson.vocab.filter((w) => w.id).length}`} onClick={() => go(`ref-${lesson.id}-vocab`)} />
             {lesson.dialogs?.length > 0 && <Row icon={<MessagesSquare size={19} />} title="Диалоги" value={`${lesson.dialogs.length}`} onClick={() => go(`ref-${lesson.id}-dialog`)} />}
             <Row icon={<Puzzle size={19} />} title="Грамматика" onClick={() => go(`ref-${lesson.id}-grammar`)} />
+            <Row icon={<Flag size={19} />} title="Сообщить об ошибке" onClick={() => { setRefOpen(false); setReportOpen(true); }} />
           </div>
         </Sheet>
       )}
+      {reportOpen && <ReportSheet ctx={{ where: `урок ${lesson.id} · ${PLACE_RU[lesson.number] || lesson.title}` }} store={store} onClose={() => setReportOpen(false)} />}
 
       <section aria-label="Шаги места" className="relative mt-4 flex flex-col gap-1.5">
         <div className="absolute left-[13px] top-4 bottom-6 w-[3px]" style={{ background: 'repeating-linear-gradient(rgb(var(--line2)) 0 6px, transparent 6px 12px)' }} aria-hidden />

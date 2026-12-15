@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, BookOpen, Target, Zap, Volume2, VolumeX, Shield, Moon, Sun, SunMoon, GraduationCap, ListChecks, Award, Library, Map as MapIcon } from 'lucide-react';
+import { Flame, BookOpen, Target, Zap, Volume2, VolumeX, Shield, Moon, Sun, SunMoon, GraduationCap, ListChecks, Award, Library, Map as MapIcon, MessageCircle } from 'lucide-react';
 import { Segmented, Sheet, Row } from './ui.jsx';
 import { totalXp, balance, todayGoal, ACHIEVEMENTS, earned, FREEZE_COST } from '../lib/game.js';
 import { AchIcon } from './Achievements.jsx';
@@ -16,6 +16,7 @@ import { levelState } from '../lib/levels.js';
 import { canListen } from '../lib/listen.js';
 import { MicTest } from './SpeechCheck.jsx';
 import Backup, { backupDue } from './Backup.jsx';
+import { ReportSheet } from './Report.jsx';
 import { Cevap, Plate } from './Icons.jsx';
 import Mascot from './Mascot.jsx';
 import { sfx } from '../lib/fx.js';
@@ -76,6 +77,7 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
         <Row icon={<GraduationCap size={19} />} title="Уровень языка" value={`${ls.current ? ls.current.id : 'старт'}${ls.target ? ` → ${ls.target.id}` : ''}`} onClick={() => setSheet('level')} />
         <Row icon={<Award size={19} />} title="Достижения" value={`${gotN} из ${ACHIEVEMENTS.length}`} onClick={() => setSheet('badges')} />
         <Row icon={<UserRound size={19} />} title="О себе" value={st.profile ? st.profile.name || '✓' : 'заполнить'} onClick={openProfile} />
+        <Row icon={<MessageCircle size={19} />} title="Написать автору" onClick={() => setSheet('feedback')} />
         <Row icon={<Shield size={19} />} title="Резервная копия" value={backupDue(st) ? <span className="inline-flex items-center gap-1.5 text-err font-bold"><span className="w-2 h-2 rounded-full bg-err" />пора</span> : st.backupAt ? 'сохранена' : ''} onClick={() => setSheet('backup')} />
       </Card>
 
@@ -118,6 +120,7 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
         <ResetButton onReset={store.resetProgress} />
       </div>
 
+      {sheet === 'feedback' && <ReportSheet title="Написать автору" kinds={false} ctx={{ where: 'профиль' }} store={store} onClose={close} />}
       {sheet === 'level' && <Sheet title="Уровень языка" onClose={close}>
         <LevelLadder store={store} course={course} startUnit={(u) => { close(); startUnit(u); }} bare />
         <Button variant="soft" className="w-full h-12 mt-4" onClick={() => { close(); startPlacement(); }}><Target size={18} /> {st.placement ? `Пройти тест заново · было ${st.placement.level}` : 'Пройти тест на уровень'}</Button>
