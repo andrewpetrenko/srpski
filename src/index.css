@@ -33,7 +33,9 @@
 }
 html { -webkit-text-size-adjust: 100%; }
 body { @apply text-ink antialiased bg-paper; font-weight: 500; }
-h1, h2, h3, .font-display { font-family: Nunito, 'Golos Text', system-ui, sans-serif; letter-spacing: -.005em; }
+/* Одна система: всё жирное (заголовки, названия, кнопки, подписи вкладок) — Nunito; обычный и полужирный текст — Golos Text */
+h1, h2, h3, .font-display, .font-bold, .font-extrabold, .font-black, b, strong { font-family: Nunito, 'Golos Text', system-ui, sans-serif; letter-spacing: -.005em; }
+input, textarea { font-family: 'Golos Text', system-ui, sans-serif; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .hl { @apply text-accent font-extrabold; }

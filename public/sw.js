@@ -1,6 +1,6 @@
 // Сервис-воркер «Српски с Гуле»: приложение открывается без интернета,
 // а при наличии сети всегда загружается свежая версия (network-first для страницы).
-const CACHE = 'srpski-v5';
+const CACHE = 'srpski-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png', './fonts/fonts.css', './fonts/golos-text-cyrillic-400-normal.woff2', './fonts/golos-text-cyrillic-700-normal.woff2', './fonts/nunito-cyrillic-900-normal.woff2'];
 
 self.addEventListener('install', (e) => {
