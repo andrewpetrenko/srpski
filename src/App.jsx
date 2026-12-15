@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backupDue } from './components/Backup.jsx';
 import { flushReports } from './lib/report.js';
-import { pingPush, snapshot } from './lib/push.js';
+import { pingPush, snapshot, reminderHour } from './lib/push.js';
 import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
 import Place from './components/Place.jsx';
 import Tour from './components/Tour.jsx';
@@ -165,9 +165,9 @@ export default function App() {
   const todayAnswers = st.activity?.[dayKey()]?.answers || 0;
   useEffect(() => {
     if (!pushOn) return;
-    const t = setTimeout(() => pingPush(st.push?.hour ?? 19, snapshot(st, due.length)), 1500);
+    const t = setTimeout(() => pingPush(reminderHour(st), snapshot(st, due.length)), 1500);
     return () => clearTimeout(t);
-  }, [pushOn, todayAnswers > 0, st.push?.hour, session === null]); // eslint-disable-line
+  }, [pushOn, todayAnswers > 0, st.push?.hour, st.push?.auto, (st.sessTimes || []).length, session === null]); // eslint-disable-line
 
   useEffect(() => { setSound(st.sound); }, [st.sound]);
   const dark = useDark(st.theme);

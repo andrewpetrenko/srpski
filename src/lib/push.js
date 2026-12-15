@@ -13,6 +13,30 @@ export const isStandalone = () => window.matchMedia?.('(display-mode: standalone
 const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const post = (path, data) => fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 
+// ---------- «умное» время: через 2 часа после обычного времени занятий ----------
+const QUIET_FROM = 9, QUIET_TO = 21;
+export const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+export const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Обычное время занятий (медиана последних занятий) → час напоминания. null — данных мало или расписания нет. */
+export function habit(st) {
+  const t = (st.sessTimes || []).slice(-20);
+  if (t.length < 5) return null;
+  const s = [...t].sort((a, b) => a - b);
+  const q = (p) => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))];
+  if (q(0.75) - q(0.25) > 240) return null; // занимается когда попало — привычки нет
+  const typical = Math.round(q(0.5) / 30) * 30;
+  const hour = Math.min(QUIET_TO, Math.max(QUIET_FROM, Math.round((typical + 120) / 60)));
+  return { typical, hour };
+}
+
+/** Час, в который сервер должен напомнить сейчас */
+export function reminderHour(st) {
+  const p = st.push || {};
+  if (p.auto !== false) { const h = habit(st); if (h) return h.hour; }
+  return p.hour ?? 19;
+}
+
 /** Что сервер знает о прогрессе: последний день занятий, серия, сколько слов ждут повторения */
 export function snapshot(st, due = 0) {
   const days = Object.keys(st.activity || {}).filter((d) => (st.activity[d]?.answers || st.activity[d]?.sessions)).sort();

@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import { Bell, BellOff } from 'lucide-react';
 import { Button, cx } from './ui.jsx';
 import Mascot from './Mascot.jsx';
-import { pushSupported, pushPermission, enablePush, disablePush, testPush, snapshot, isIOS, isStandalone } from '../lib/push.js';
+import { pushSupported, pushPermission, enablePush, disablePush, testPush, snapshot, isIOS, isStandalone, habit, reminderHour, hh, hm } from '../lib/push.js';
 import { dueKeys } from '../lib/course.js';
 
 const HOURS = [7, 8, 9, 12, 13, 17, 18, 19, 20, 21, 22];
-const hh = (h) => `${String(h).padStart(2, '0')}:00`;
 
 function why() {
   if (pushSupported()) return pushPermission() === 'denied' ? 'denied' : null;
@@ -28,11 +27,14 @@ export function ReminderSettings({ store }) {
   const block = why();
   const hour = p.hour ?? 19;
 
-  const turnOn = async (h = hour) => {
+  const auto = p.auto !== false;
+  const hb = habit(store.state);
+  const turnOn = async (patch = {}) => {
     setBusy(true); setMsg('');
-    const r = await enablePush(h, snapshot(store.state, dueKeys(store.state).length));
+    const next = { ...store.state, push: { ...p, ...patch } };
+    const r = await enablePush(reminderHour(next), snapshot(store.state, dueKeys(store.state).length));
     setBusy(false);
-    if (r === 'ok') store.setPush({ on: true, hour: h, asked: true });
+    if (r === 'ok') store.setPush({ on: true, asked: true, hour, ...patch });
     else setMsg(r === 'denied' ? HINT.denied : 'Не получилось подключиться. Проверь интернет и попробуй ещё раз.');
   };
   const turnOff = async () => { setBusy(true); await disablePush(); store.setPush({ on: false }); setBusy(false); };
@@ -47,15 +49,24 @@ export function ReminderSettings({ store }) {
               className={cx('h-11 px-3.5 rounded-xl border-[1.5px] font-bold text-[15px] inline-flex items-center gap-2 transition', p.on ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line bg-card')}>
               {p.on ? <Bell size={17} /> : <BellOff size={17} />}{p.on ? 'Включено' : 'Выключено'}
             </button>
-            {p.on && (
-              <select value={hour} disabled={busy} onChange={(e) => turnOn(Number(e.target.value))} aria-label="Время напоминания"
+            {p.on && !auto && (
+              <select value={hour} disabled={busy} onChange={(e) => turnOn({ hour: Number(e.target.value) })} aria-label="Время напоминания"
                 className="h-11 px-3 rounded-xl border-[1.5px] border-line bg-card font-bold text-[15px]">
                 {HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}
               </select>
             )}
           </div>
+          {p.on && (
+            <label className="flex items-center gap-2.5 mt-2.5 cursor-pointer">
+              <input type="checkbox" checked={auto} disabled={busy} onChange={(e) => turnOn({ auto: e.target.checked })} className="w-5 h-5 accent-[#2D6CDF]" />
+              <span className="text-[14.5px] font-semibold">Подстраиваться под мою привычку</span>
+            </label>
+          )}
           <p className="text-[12.5px] text-muted mt-1.5 leading-snug">
-            {p.on ? 'Раз в день, только если ты ещё не занимался. ' : 'Одно уведомление в день, в выбранное время. '}
+            {!p.on ? 'Одно уведомление в день — только если ты ещё не занимался.'
+              : auto && hb ? `Гуле напоминает около ${hh(hb.hour)} — обычно ты занимаешься в ${hm(hb.typical)}. `
+              : auto ? `Пока занятий мало — напоминаем в ${hh(hour)}. Через несколько занятий подстроимся под твоё время. `
+              : 'Раз в день, только если ты ещё не занимался. '}
             {p.on && <button type="button" className="underline" onClick={async () => setMsg((await testPush()) ? 'Отправили — уведомление придёт через пару секунд.' : 'Не получилось отправить.')}>Проверить</button>}
           </p>
           {msg && <p className="text-[13px] font-semibold text-muted mt-1">{msg}</p>}
@@ -69,13 +80,13 @@ export function ReminderSettings({ store }) {
 export function ReminderNudge({ store }) {
   const p = store.state.push || {};
   const [state, setState] = useState('ask');
-  const [hour, setHour] = useState(19);
-  if (p.on || p.asked || !pushSupported() || pushPermission() === 'denied') return state === 'done' ? <Done hour={hour} /> : null;
+  const hour = 19;
+  if (p.on || p.asked || !pushSupported() || pushPermission() === 'denied') return state === 'done' ? <Done /> : null;
 
   const yes = async () => {
     setState('busy');
-    const r = await enablePush(hour, snapshot(store.state, dueKeys(store.state).length));
-    store.setPush(r === 'ok' ? { on: true, hour, asked: true } : { asked: true });
+    const r = await enablePush(reminderHour(store.state), snapshot(store.state, dueKeys(store.state).length));
+    store.setPush(r === 'ok' ? { on: true, hour, auto: true, asked: true } : { asked: true });
     setState(r === 'ok' ? 'done' : 'no');
   };
   if (state === 'no') return null;
@@ -84,14 +95,11 @@ export function ReminderNudge({ store }) {
       <div className="flex items-center gap-3">
         <Mascot mood="hello" size={46} />
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-[15.5px] leading-tight">Напомнить завтра?</p>
-          <p className="text-[13px] text-muted leading-snug">Одно уведомление в день — только если ты ещё не занимался.</p>
+          <p className="font-bold text-[15.5px] leading-tight">Напомнить, если забудешь?</p>
+          <p className="text-[13px] text-muted leading-snug">Гуле подстроится под время, когда ты обычно занимаешься, и напишет, только если в этот день занятия не было.</p>
         </div>
       </div>
       <div className="flex items-center gap-2 mt-3">
-        <select value={hour} onChange={(e) => setHour(Number(e.target.value))} aria-label="Время напоминания" className="h-11 px-2.5 rounded-xl border-[1.5px] border-line bg-card font-bold text-[15px]">
-          {HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}
-        </select>
         <Button className="flex-1 h-11 px-3" onClick={yes} disabled={state === 'busy'}><Bell size={17} /> Напоминать</Button>
         <button type="button" onClick={() => { store.setPush({ asked: true }); setState('no'); }} className="h-11 px-2.5 text-[14px] font-bold text-muted">Не надо</button>
       </div>
@@ -99,6 +107,6 @@ export function ReminderNudge({ store }) {
   );
 }
 
-function Done({ hour }) {
-  return <p className="mt-4 text-[14px] font-semibold text-ok-ink inline-flex items-center gap-1.5"><Bell size={16} /> Гуле напомнит завтра в {hh(hour)}</p>;
+function Done() {
+  return <p className="mt-4 text-[14px] font-semibold text-ok-ink inline-flex items-center gap-1.5"><Bell size={16} /> Готово — Гуле напомнит, если забудешь</p>;
 }

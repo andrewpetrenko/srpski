@@ -158,6 +158,7 @@ export function useStore() {
     }),
     finishSession: (unitId, acc) => update((s) => {
       const d = dayKey();
+      { const n = new Date(); s.sessTimes = [...(s.sessTimes || []), n.getHours() * 60 + n.getMinutes()].slice(-20); } // для «умного» времени напоминаний
       const a = { answers: 0, correct: 0, sessions: 0, xp: 0, ...s.activity[d] };
       a.sessions += 1;
       a.xp += XP_FINISH + (acc === 1 ? XP_PERFECT : 0);
