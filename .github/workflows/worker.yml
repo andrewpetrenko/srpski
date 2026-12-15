@@ -1,0 +1,35 @@
+# Публикация сервера (Cloudflare Worker) при изменениях в папке worker/.
+# Секреты репозитория: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+name: Deploy worker
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            TELEGRAM_BOT_TOKEN
+            TELEGRAM_CHAT_ID
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Test message
+        run: |
+          URL="${{ steps.deploy.outputs.deployment-url }}"
+          echo "WORKER_URL=$URL"
+          sleep 5
+          curl -sS -X POST "$URL/report" -H 'Content-Type: application/json' -H 'Origin: https://andrewpetrenko.github.io' \
+            -d '{"kind":"test","comment":"Сервер опубликован, сообщения об ошибках будут приходить сюда.","ctx":{"where":"GitHub Actions","version":"worker"}}'

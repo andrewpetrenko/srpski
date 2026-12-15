@@ -1,0 +1,6 @@
+# Сервер «Српски с Гуле»: принимает сообщения об ошибках и пересылает их в Telegram.
+# Публикуется из GitHub Actions (.github/workflows/worker.yml).
+name = "srpski-gule"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
