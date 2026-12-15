@@ -40,15 +40,23 @@ jobs:
           APP_VERSION_CODE: ${{ github.run_number }}
           APP_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then echo "::error::Нет секрета ANDROID_KEYSTORE_PASSWORD"; exit 1; fi
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk ../srpski-s-gule.apk
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Нет секрета ANDROID_KEYSTORE_PASSWORD — собираю пробную debug-версию без публикации"
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../srpski-s-gule.apk
+            echo "SIGNED=0" >> $GITHUB_ENV
+          else
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../srpski-s-gule.apk
+            echo "SIGNED=1" >> $GITHUB_ENV
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: srpski-s-gule-apk
           path: srpski-s-gule.apk
       - name: Publish release
+        if: env.SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
