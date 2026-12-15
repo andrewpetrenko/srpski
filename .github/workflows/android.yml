@@ -32,7 +32,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # Android SDK уже есть на сервере GitHub; принимаем лицензии, чтобы Gradle докачал нужную платформу
+      - name: Android SDK licenses
+        run: |
+          SDKM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
       - name: Build APK
         working-directory: android
         env:
