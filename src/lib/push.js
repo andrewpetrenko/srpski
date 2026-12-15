@@ -38,9 +38,9 @@ export function reminderHour(st) {
 }
 
 /** Что сервер знает о прогрессе: последний день занятий, серия, сколько слов ждут повторения */
-export function snapshot(st, due = 0) {
+export function snapshot(st, due = 0, extra = {}) {
   const days = Object.keys(st.activity || {}).filter((d) => (st.activity[d]?.answers || st.activity[d]?.sessions)).sort();
-  return { lastDay: days[days.length - 1] || '', streak: streakOf(st), due, today: dayKey() };
+  return { lastDay: days[days.length - 1] || '', streak: streakOf(st), due, today: dayKey(), ...extra };
 }
 
 async function subscription(create) {

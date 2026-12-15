@@ -160,12 +160,23 @@ export default function App() {
 
   const due = dueKeys(st);
 
+  // для текстов уведомлений: слово из повторения («помнишь, как будет «рынок»?») и текущий урок
+  const pushExtra = () => {
+    const words = due.filter((k) => k.startsWith('w:') && !k.startsWith('w:my:')).map((k) => {
+      const [, lid, wid] = k.split(':');
+      const w = lessons.find((l) => l.id === lid)?.vocab.find((x) => x.id === wid);
+      return w?.ru?.split(/[;(,/]/)[0].trim();
+    }).filter((x) => x && x.length <= 22);
+    const ln = course.next ? lessons.find((l) => l.number === course.next.lessonNumber) : null;
+    return { quiz: words[Math.floor(Math.random() * words.length)] || '', place: ln ? PLACE_RU[ln.number] || '' : '' };
+  };
+
   // напоминания: после каждого занятия сообщаем серверу, что сегодня уже занимались
   const pushOn = st.push?.on;
   const todayAnswers = st.activity?.[dayKey()]?.answers || 0;
   useEffect(() => {
     if (!pushOn) return;
-    const t = setTimeout(() => pingPush(reminderHour(st), snapshot(st, due.length)), 1500);
+    const t = setTimeout(() => pingPush(reminderHour(st), snapshot(st, due.length, pushExtra())), 1500);
     return () => clearTimeout(t);
   }, [pushOn, todayAnswers > 0, st.push?.hour, st.push?.auto, (st.sessTimes || []).length, session === null]); // eslint-disable-line
 

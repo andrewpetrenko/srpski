@@ -12,13 +12,35 @@ function localNow(tz) {
 }
 const daysBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : 999);
 
-const PHRASES = [
-  'Гуле ждёт: 5 минут — и день засчитан.',
-  'Пара новых слов — и ты на шаг ближе к свободному сербскому.',
-  'Ајде! Одно короткое занятие до конца дня.',
-  'Гуле приготовил новое задание. Заглянешь?',
-  'Немного сербского сегодня — меньше «извините, не разумем» завтра.',
-];
+// Тексты от лица Гуле: [заголовок, текст]. {n} — серия, {d} — «дней»/«дня», {quiz} — слово из повторения, {place} — урок.
+const TEXTS = {
+  daily: [
+    ['Гуле съел твой учебник 🪿', 'Шучу. Но 5 минут сербского всё равно нужны'],
+    ['Срочно: в Белграде заметили человека без сербского', 'Это был ты? Исправим за 5 минут'],
+    ['Ајде, бре!', 'Гуле уже сварил кафу и ждёт тебя на занятие'],
+    ['Продавщица в пекаре опять спросит что-то быстро…', 'Подготовься — Гуле знает, что она скажет'],
+    ['Гуле выучил новое слово. А ты?', 'Одно короткое занятие — и вы снова на равных'],
+    ['Это не спам, это гусь', 'А гуси просто так не пишут. 5 минут сербского?'],
+  ],
+  streak: [
+    ['🔥 {n} {d} подряд… было бы обидно, да?', 'Одно занятие — и серия жива'],
+    ['Гуле нервно ходит кругами', 'Твоя серия в {n} {d} сгорит в полночь'],
+    ['SOS! Серия тонет 🛟', '{n} {d} подряд. Спасти — 5 минут'],
+    ['Полако, но не настолько', 'Серия ждёт хотя бы одного занятия сегодня'],
+  ],
+  review: [
+    ['Слова начали тебя забывать 😱', 'Напомни им о себе — 3 минуты повторения'],
+    ['Гуле нашёл под диваном пару сербских слов', 'Кажется, это твои. Повторим?'],
+    ['Твой сербский немного запылился', 'Гуле принёс тряпочку. 3 минуты — и как новый'],
+    ['Тест: помнишь, как будет «{quiz}»?', 'Проверь себя — там ещё пара таких', 'quiz'],
+  ],
+  away: [
+    ['Гуле скучает 🪿', 'Даже начал разговаривать с голубями. Вернись на 5 минут'],
+    ['Гуле подал в розыск', 'Последний раз тебя видели на уроке «{place}». Вернёшься?', 'place'],
+    ['Нема проблема!', 'Перерыв — это нормально. Начнём с лёгкого повторения'],
+    ['Твой сербский ждёт у подъезда', 'Он принёс бурек. Неудобно отказывать'],
+  ],
+};
 
 export class Hub {
   constructor(state) {
@@ -27,6 +49,7 @@ export class Hub {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS subs (
       endpoint TEXT PRIMARY KEY, hour INTEGER, tz TEXT, last_active TEXT, streak INTEGER, due INTEGER,
       last_sent TEXT, created TEXT, fails INTEGER DEFAULT 0)`);
+    for (const col of ['quiz TEXT', 'place TEXT', 'last_msg TEXT']) { try { this.sql.exec(`ALTER TABLE subs ADD COLUMN ${col}`); } catch { /* уже есть */ } }
   }
 
   async vapid() {
@@ -35,13 +58,16 @@ export class Hub {
     return v;
   }
 
-  // Текст уведомления для этого пользователя
+  // Текст уведомления: ситуация → случайный вариант, не повторяя прошлый
   message(row) {
-    const away = daysBetween(row?.last_active, localNow(row?.tz || 'Europe/Belgrade').day);
-    if (row && row.streak >= 2 && away === 1) return { title: `🔥 ${row.streak} ${plural(row.streak, 'день', 'дня', 'дней')} подряд`, body: 'Не прерывай серию — одно короткое занятие, и она продолжится.' };
-    if (row && row.due >= 10) return { title: `${row.due} ${plural(row.due, 'слово', 'слова', 'слов')} пора повторить`, body: `Это примерно ${Math.max(3, Math.round(Math.min(row.due, 20) / 4))} минуты. Гуле поможет.` };
-    if (away >= 7 && away < 999) return { title: 'Гуле скучает 🪿', body: 'Давно не виделись! Вернись на пять минут — начнём с повторения.' };
-    return { title: 'Српски с Гуле', body: PHRASES[Math.floor(Math.random() * PHRASES.length)] };
+    if (!row) { const t = TEXTS.daily[Math.floor(Math.random() * TEXTS.daily.length)]; return { title: t[0], body: t[1] }; }
+    const away = daysBetween(row.last_active, localNow(row.tz || 'Europe/Belgrade').day);
+    const kind = away >= 7 && away < 999 ? 'away' : row.streak >= 2 && away === 1 ? 'streak' : row.due >= 10 ? 'review' : 'daily';
+    const pool = TEXTS[kind].map((t, i) => ({ t, id: `${kind}${i}` })).filter(({ t, id }) => (!t[2] || row[t[2]]) && id !== row.last_msg);
+    const pick = pool[Math.floor(Math.random() * pool.length)] || { t: TEXTS.daily[0], id: 'daily0' };
+    const fill = (x) => x.replace(/\{n\}/g, row.streak).replace(/\{d\}/g, plural(row.streak, 'день', 'дня', 'дней')).replace(/\{quiz\}/g, row.quiz || '').replace(/\{place\}/g, row.place || '');
+    this.sql.exec('UPDATE subs SET last_msg = ? WHERE endpoint = ?', pick.id, row.endpoint);
+    return { title: fill(pick.t[0]), body: fill(pick.t[1]) };
   }
 
   async fetch(req) {
@@ -60,11 +86,11 @@ export class Hub {
       const exists = this.sql.exec('SELECT endpoint FROM subs WHERE endpoint = ?', ep).toArray().length > 0;
       if (!exists && url.pathname === '/push/ping') return Response.json({ ok: false, error: 'unknown' }, { status: 404 });
       if (exists) {
-        this.sql.exec('UPDATE subs SET hour = ?, tz = ?, last_active = ?, streak = ?, due = ?, fails = 0 WHERE endpoint = ?',
-          hour, tz, String(body.lastDay || '').slice(0, 10), Number(body.streak) | 0, Number(body.due) | 0, ep);
+        this.sql.exec('UPDATE subs SET hour = ?, tz = ?, last_active = ?, streak = ?, due = ?, quiz = ?, place = ?, fails = 0 WHERE endpoint = ?',
+          hour, tz, String(body.lastDay || '').slice(0, 10), Number(body.streak) | 0, Number(body.due) | 0, String(body.quiz || '').slice(0, 30), String(body.place || '').slice(0, 40), ep);
       } else {
-        this.sql.exec('INSERT INTO subs (endpoint, hour, tz, last_active, streak, due, last_sent, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          ep, hour, tz, String(body.lastDay || '').slice(0, 10), Number(body.streak) | 0, Number(body.due) | 0, '', new Date().toISOString());
+        this.sql.exec('INSERT INTO subs (endpoint, hour, tz, last_active, streak, due, last_sent, created, quiz, place) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          ep, hour, tz, String(body.lastDay || '').slice(0, 10), Number(body.streak) | 0, Number(body.due) | 0, '', new Date().toISOString(), String(body.quiz || '').slice(0, 30), String(body.place || '').slice(0, 40));
       }
       return ok();
     }
