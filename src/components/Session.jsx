@@ -167,8 +167,8 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
       </div>
 
       {/* тело */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-xl mx-auto px-4 pt-5 pb-5 group-data-[compact]:pt-3 group-data-[compact]:pb-3 group-data-[tiny]:pt-1 group-data-[tiny]:pb-2">
+      <div className="flex-1 overflow-y-auto flex flex-col">
+        <div className="w-full flex-1 flex flex-col max-w-xl mx-auto px-4 pt-5 pb-5 group-data-[compact]:pt-3 group-data-[compact]:pb-3 group-data-[tiny]:pt-1 group-data-[tiny]:pb-2">
           {finished && onFinished ? null : finished ? (
             <Summary
               stats={stats} total={firstAttemptTotal} start={start.current} store={store}
@@ -629,11 +629,12 @@ function Choice({ task, locked, grade, setAction }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [locked, task]);
 
+  // ответы прижаты к низу — ближе к большому пальцу; если места нет, идут сразу под вопросом
   return (
-    <div>
+    <div className="flex-1 flex flex-col">
       <Ask>{task.ask}</Ask>
       <Prompt p={task.prompt} forceLatin={task.forceLatin} />
-      <div className="grid gap-2.5 group-data-[compact]:gap-2 group-data-[tiny]:gap-1.5 group-data-[tiny]:sm:grid-cols-2">
+      <div className="mt-auto pt-4 grid gap-2.5 group-data-[compact]:gap-2 group-data-[compact]:pt-2 group-data-[tiny]:gap-1.5 group-data-[tiny]:sm:grid-cols-2">
         {task.options.map((o, i) => {
           const isSel = sel === i;
           const state = locked ? (i === task.answer ? 'ok' : isSel ? 'bad' : 'dim') : isSel ? 'sel' : 'idle';
@@ -715,9 +716,9 @@ function Match({ task, next, setAction, store }) {
   };
 
   return (
-    <div>
+    <div className="flex-1 flex flex-col">
       <Ask>Соедините пары</Ask>
-      <div className="grid grid-cols-2 auto-rows-fr gap-2.5 group-data-[compact]:gap-2">
+      <div className="mt-auto pt-4 pb-6 group-data-[compact]:pb-2 grid grid-cols-2 auto-rows-fr gap-2.5 group-data-[compact]:gap-2">
         {left.flatMap((p, i) => [cell('l', p), right[i] && cell('r', right[i])])}
       </div>
     </div>
