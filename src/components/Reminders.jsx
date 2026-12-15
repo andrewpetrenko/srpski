@@ -5,18 +5,18 @@ import Mascot from './Mascot.jsx';
 import { pushSupported, pushPermission, enablePush, disablePush, testPush, snapshot, isIOS, isStandalone, habit, reminderHour, hh, hm } from '../lib/push.js';
 import { dueKeys } from '../lib/course.js';
 import { isNative } from '../lib/native.js';
+import { nativeEnable, nativeCancel, nativeSchedule, nativeTest } from '../lib/localNotify.js';
 
 const HOURS = [7, 8, 9, 12, 13, 17, 18, 19, 20, 21, 22];
 
 function why() {
-  if (isNative()) return 'native';
+  if (isNative()) return null;
   if (pushSupported()) return pushPermission() === 'denied' ? 'denied' : null;
   if (isIOS() && !isStandalone()) return 'ios';
   return 'unsupported';
 }
 
 const HINT = {
-  native: 'В приложении напоминания появятся в следующем обновлении. Пока их можно включить в браузерной версии.',
   ios: 'На iPhone напоминания работают, когда приложение добавлено на экран «Домой»: «Поделиться» → «На экран Домой».',
   unsupported: 'Этот браузер не умеет показывать уведомления. Открой приложение в Chrome.',
   denied: 'Уведомления запрещены в настройках браузера. Разреши их для сайта (значок замка в адресной строке → «Уведомления»), потом включи здесь.',
@@ -35,12 +35,15 @@ export function ReminderSettings({ store }) {
   const turnOn = async (patch = {}) => {
     setBusy(true); setMsg('');
     const next = { ...store.state, push: { ...p, ...patch } };
-    const r = await enablePush(reminderHour(next), snapshot(store.state, dueKeys(store.state).length));
+    const snap = snapshot(store.state, dueKeys(store.state).length);
+    let r;
+    if (isNative()) { r = await nativeEnable(); if (r === 'ok') await nativeSchedule(reminderHour(next), snap); }
+    else r = await enablePush(reminderHour(next), snap);
     setBusy(false);
     if (r === 'ok') store.setPush({ on: true, asked: true, hour, ...patch });
     else setMsg(r === 'denied' ? HINT.denied : 'Не получилось подключиться. Проверь интернет и попробуй ещё раз.');
   };
-  const turnOff = async () => { setBusy(true); await disablePush(); store.setPush({ on: false }); setBusy(false); };
+  const turnOff = async () => { setBusy(true); if (isNative()) await nativeCancel(); else await disablePush(); store.setPush({ on: false }); setBusy(false); };
 
   return (
     <div>
@@ -70,7 +73,7 @@ export function ReminderSettings({ store }) {
               : auto && hb ? `Гуле напоминает около ${hh(hb.hour)} — обычно ты занимаешься в ${hm(hb.typical)}. `
               : auto ? `Пока занятий мало — напоминаем в ${hh(hour)}. Через несколько занятий подстроимся под твоё время. `
               : 'Раз в день, только если ты ещё не занимался. '}
-            {p.on && <button type="button" className="underline" onClick={async () => setMsg((await testPush()) ? 'Отправили — уведомление придёт через пару секунд.' : 'Не получилось отправить.')}>Проверить</button>}
+            {p.on && <button type="button" className="underline" onClick={async () => setMsg((await (isNative() ? nativeTest(snapshot(store.state, dueKeys(store.state).length)) : testPush())) ? 'Отправили — уведомление придёт через пару секунд.' : 'Не получилось отправить.')}>Проверить</button>}
           </p>
           {msg && <p className="text-[13px] font-semibold text-muted mt-1">{msg}</p>}
         </>
@@ -84,11 +87,14 @@ export function ReminderNudge({ store }) {
   const p = store.state.push || {};
   const [state, setState] = useState('ask');
   const hour = 19;
-  if (isNative() || p.on || p.asked || !pushSupported() || pushPermission() === 'denied') return state === 'done' ? <Done /> : null;
+  if (p.on || p.asked || (!isNative() && (!pushSupported() || pushPermission() === 'denied'))) return state === 'done' ? <Done /> : null;
 
   const yes = async () => {
     setState('busy');
-    const r = await enablePush(reminderHour(store.state), snapshot(store.state, dueKeys(store.state).length));
+    const snap = snapshot(store.state, dueKeys(store.state).length);
+    let r;
+    if (isNative()) { r = await nativeEnable(); if (r === 'ok') await nativeSchedule(reminderHour(store.state), snap); }
+    else r = await enablePush(reminderHour(store.state), snap);
     store.setPush(r === 'ok' ? { on: true, hour, auto: true, asked: true } : { asked: true });
     setState(r === 'ok' ? 'done' : 'no');
   };

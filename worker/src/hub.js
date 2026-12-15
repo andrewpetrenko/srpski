@@ -1,5 +1,6 @@
 // Одно хранилище на всё приложение: ключи VAPID и подписки на напоминания.
 import { makeVapid, sendPush } from './push.js';
+import { kindFor, pickText } from '../../src/lib/notifyTexts.js';
 
 const SUBJECT = 'https://andrewpetrenko.github.io/srpski/';
 
@@ -11,36 +12,6 @@ function localNow(tz) {
   } catch { return localNow('Europe/Belgrade'); }
 }
 const daysBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : 999);
-
-// Тексты от лица Гуле: [заголовок, текст]. {n} — серия, {d} — «дней»/«дня», {quiz} — слово из повторения, {place} — урок.
-const TEXTS = {
-  daily: [
-    ['Гуле съел твой учебник 🪿', 'Шучу. Но 5 минут сербского всё равно нужны'],
-    ['Срочно: в Белграде заметили человека без сербского', 'Это был ты? Исправим за 5 минут'],
-    ['Ајде, бре!', 'Гуле уже сварил кафу и ждёт тебя на занятие'],
-    ['Продавщица в пекаре опять спросит что-то быстро…', 'Подготовься — Гуле знает, что она скажет'],
-    ['Гуле выучил новое слово. А ты?', 'Одно короткое занятие — и вы снова на равных'],
-    ['Это не спам, это гусь', 'А гуси просто так не пишут. 5 минут сербского?'],
-  ],
-  streak: [
-    ['🔥 {n} {d} подряд… было бы обидно, да?', 'Одно занятие — и серия жива'],
-    ['Гуле нервно ходит кругами', 'Твоя серия в {n} {d} сгорит в полночь'],
-    ['SOS! Серия тонет 🛟', '{n} {d} подряд. Спасти — 5 минут'],
-    ['Полако, но не настолько', 'Серия ждёт хотя бы одного занятия сегодня'],
-  ],
-  review: [
-    ['Слова начали тебя забывать 😱', 'Напомни им о себе — 3 минуты повторения'],
-    ['Гуле нашёл под диваном пару сербских слов', 'Кажется, это твои. Повторим?'],
-    ['Твой сербский немного запылился', 'Гуле принёс тряпочку. 3 минуты — и как новый'],
-    ['Тест: помнишь, как будет «{quiz}»?', 'Проверь себя — там ещё пара таких', 'quiz'],
-  ],
-  away: [
-    ['Гуле скучает 🪿', 'Даже начал разговаривать с голубями. Вернись на 5 минут'],
-    ['Гуле подал в розыск', 'Последний раз тебя видели на уроке «{place}». Вернёшься?', 'place'],
-    ['Нема проблема!', 'Перерыв — это нормально. Начнём с лёгкого повторения'],
-    ['Твой сербский ждёт у подъезда', 'Он принёс бурек. Неудобно отказывать'],
-  ],
-};
 
 export class Hub {
   constructor(state) {
@@ -60,14 +31,11 @@ export class Hub {
 
   // Текст уведомления: ситуация → случайный вариант, не повторяя прошлый
   message(row) {
-    if (!row) { const t = TEXTS.daily[Math.floor(Math.random() * TEXTS.daily.length)]; return { title: t[0], body: t[1] }; }
+    if (!row) { const m = pickText('daily', {}); return { title: m.title, body: m.body }; }
     const away = daysBetween(row.last_active, localNow(row.tz || 'Europe/Belgrade').day);
-    const kind = away >= 7 && away < 999 ? 'away' : row.streak >= 2 && away === 1 ? 'streak' : row.due >= 10 ? 'review' : 'daily';
-    const pool = TEXTS[kind].map((t, i) => ({ t, id: `${kind}${i}` })).filter(({ t, id }) => (!t[2] || row[t[2]]) && id !== row.last_msg);
-    const pick = pool[Math.floor(Math.random() * pool.length)] || { t: TEXTS.daily[0], id: 'daily0' };
-    const fill = (x) => x.replace(/\{n\}/g, row.streak).replace(/\{d\}/g, plural(row.streak, 'день', 'дня', 'дней')).replace(/\{quiz\}/g, row.quiz || '').replace(/\{place\}/g, row.place || '');
-    this.sql.exec('UPDATE subs SET last_msg = ? WHERE endpoint = ?', pick.id, row.endpoint);
-    return { title: fill(pick.t[0]), body: fill(pick.t[1]) };
+    const m = pickText(kindFor({ away: away === 999 ? 0 : away, streak: row.streak, due: row.due }), row, row.last_msg);
+    this.sql.exec('UPDATE subs SET last_msg = ? WHERE endpoint = ?', m.id, row.endpoint);
+    return { title: m.title, body: m.body };
   }
 
   async fetch(req) {
@@ -131,9 +99,4 @@ export class Hub {
     }
     return sent;
   }
-}
-
-function plural(n, one, few, many) {
-  const m10 = n % 10, m100 = n % 100;
-  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? few : many;
 }

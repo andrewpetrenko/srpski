@@ -5,7 +5,7 @@ name: Deploy worker
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'src/lib/notifyTexts.js', '.github/workflows/worker.yml']
   workflow_dispatch:
 
 jobs:

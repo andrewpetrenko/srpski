@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { backupDue } from './components/Backup.jsx';
 import { flushReports } from './lib/report.js';
 import { pingPush, snapshot, reminderHour } from './lib/push.js';
+import { isNative } from './lib/native.js';
+import { nativeSchedule } from './lib/localNotify.js';
 import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
 import Place from './components/Place.jsx';
 import Tour from './components/Tour.jsx';
@@ -176,7 +178,10 @@ export default function App() {
   const todayAnswers = st.activity?.[dayKey()]?.answers || 0;
   useEffect(() => {
     if (!pushOn) return;
-    const t = setTimeout(() => pingPush(reminderHour(st), snapshot(st, due.length, pushExtra())), 1500);
+    const t = setTimeout(() => {
+      const snap = snapshot(st, due.length, pushExtra());
+      if (isNative()) nativeSchedule(reminderHour(st), snap); else pingPush(reminderHour(st), snap);
+    }, 1500);
     return () => clearTimeout(t);
   }, [pushOn, todayAnswers > 0, st.push?.hour, st.push?.auto, (st.sessTimes || []).length, session === null]); // eslint-disable-line
 
