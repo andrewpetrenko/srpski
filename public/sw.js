@@ -1,7 +1,7 @@
 // Сервис-воркер «Српски с Гуле»: приложение открывается без интернета,
 // а при наличии сети всегда загружается свежая версия (network-first для страницы).
-const CACHE = 'srpski-v4';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
+const CACHE = 'srpski-v5';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png', './fonts/fonts.css', './fonts/golos-text-cyrillic-400-normal.woff2', './fonts/golos-text-cyrillic-700-normal.woff2', './fonts/nunito-cyrillic-900-normal.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -38,5 +38,5 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (req.mode === 'navigate') { e.respondWith(page(req)); return; }
-  if (url.origin === self.location.origin || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'cdn.jsdelivr.net') e.respondWith(asset(req));
+  if (url.origin === self.location.origin || url.hostname === 'cdn.jsdelivr.net') e.respondWith(asset(req));
 });

@@ -3,7 +3,7 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Golos Text"', 'system-ui', 'sans-serif'], display: ['Unbounded', '"Golos Text"', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['"Golos Text"', 'system-ui', 'sans-serif'], display: ['Nunito', '"Golos Text"', 'system-ui', 'sans-serif'] },
       colors: {
         // Нейтральные и «мягкие» цвета — через CSS-переменные (src/index.css), чтобы работала тёмная тема
         paper: 'rgb(var(--paper) / <alpha-value>)', card: 'rgb(var(--card) / <alpha-value>)', ink: 'rgb(var(--ink) / <alpha-value>)', muted: 'rgb(var(--muted) / <alpha-value>)', faint: 'rgb(var(--faint) / <alpha-value>)', line: 'rgb(var(--line) / <alpha-value>)', line2: 'rgb(var(--line2) / <alpha-value>)', night: { DEFAULT: 'rgb(var(--night) / <alpha-value>)', ink: 'rgb(var(--night-ink) / <alpha-value>)', muted: 'rgb(var(--night-muted) / <alpha-value>)' }, map: { DEFAULT: 'rgb(var(--map) / <alpha-value>)', open: 'rgb(var(--map-open) / <alpha-value>)', water: 'rgb(var(--map-water) / <alpha-value>)', park: 'rgb(var(--map-park) / <alpha-value>)' },

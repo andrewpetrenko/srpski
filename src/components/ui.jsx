@@ -70,7 +70,7 @@ const BTN = {
 
 export function Button({ children, variant = 'primary', className, ...p }) {
   return (
-    <button type="button" className={cx('inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 text-[16px] font-extrabold tracking-[.01em] select-none', BTN[variant], className)} {...p}>
+    <button type="button" className={cx('inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 font-display text-[17px] font-extrabold tracking-[.005em] select-none', BTN[variant], className)} {...p}>
       {children}
     </button>
   );

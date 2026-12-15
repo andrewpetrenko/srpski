@@ -33,7 +33,7 @@
 }
 html { -webkit-text-size-adjust: 100%; }
 body { @apply text-ink antialiased bg-paper; font-weight: 500; }
-h1, h2, h3, .font-display { font-family: Unbounded, 'Golos Text', system-ui, sans-serif; letter-spacing: -.01em; }
+h1, h2, h3, .font-display { font-family: Nunito, 'Golos Text', system-ui, sans-serif; letter-spacing: -.005em; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .hl { @apply text-accent font-extrabold; }
