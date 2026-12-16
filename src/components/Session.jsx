@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LevelUp } from './Levels.jsx';
 import { levelForExam } from '../lib/levels.js';
-import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle, BookOpenText, VolumeX } from 'lucide-react';
+import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, Clock, Target, Lightbulb, Flame, Zap, Turtle, BookOpenText, VolumeX, ChevronDown } from 'lucide-react';
 import Mascot, { MascotSays } from './Mascot.jsx';
 import { sfx, confetti } from '../lib/fx.js';
 import { XP_CORRECT, XP_FINISH, XP_PERFECT } from '../lib/game.js';
@@ -20,7 +20,7 @@ import { plural, UnitTitle } from './Home.jsx';
 import { canListen } from '../lib/listen.js';
 import { ReportLink, ReportSheet } from './Report.jsx';
 import { ReminderNudge } from './Reminders.jsx';
-import { AwardGrid, AwardCard, MedalArt, FlameArt } from './Awards.jsx';
+import { MedalArt, FlameArt } from './Awards.jsx';
 import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
 const GRADED = new Set(['choice', 'tiles', 'type']);
@@ -1112,55 +1112,109 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
   }, []); // eslint-disable-line
 
   const title = !unitId ? 'Повторение готово!' : acc === 1 ? 'Без единой ошибки!' : pass ? 'Шаг пройден!' : 'Почти! Ещё раз';
-  const say = !unitId ? ['Одлично!', 'Слова разложены по интервалам'] : acc === 1 ? ['Савршено!', 'Идеально! Так держать'] : pass ? ['Браво!', 'Ошибки вернутся в повторении'] : ['Не одустај!', 'Не сдавайся — ещё круг, и всё получится'];
+  const say = !unitId ? 'Слова разложены по интервалам' : acc === 1 ? 'Савршено! Так держать' : pass ? 'Браво! Ошибки вернутся в повторении' : 'Не одустај! Ещё круг — и всё получится';
+  const goalDone = portion >= goal;
+  const [showMist, setShowMist] = useState(!pass && stats.mistakes.length <= 3);
+  const awards = [
+    perfect && { key: 'perfect', art: <MedalArt size={68} />, title: 'Без ошибок', sub: `+${XP_PERFECT}` },
+    stats.best >= 3 && { key: 'combo', art: <FlameArt n={stats.best} size={68} />, title: `${stats.best} подряд`, sub: 'лучшая серия' },
+    goalDone && portion - xp < goal && { key: 'goal', art: <GoalArt size={68} />, title: 'Цель дня', sub: 'выполнена' },
+  ].filter(Boolean);
 
   return (
-    <div className="text-center pt-2">
-      <div className="flex justify-center"><Mascot mood={pass ? 'yay' : 'ajde'} size={128} className="anim-pop" /></div>
-      <h2 className="font-display text-[26px] font-extrabold leading-tight mt-2">{title}</h2>
+    <div className="flex-1 flex flex-col text-center">
+      <div className="flex-1 pt-1">
+        {/* герой: Гуле, заголовок, одна строка */}
+        <div className="flex justify-center"><Mascot mood={pass ? 'yay' : 'ajde'} size={116} className="anim-pop" /></div>
+        <h2 className="font-display text-[27px] font-extrabold leading-tight mt-1">{title}</h2>
+        <p className="text-[15px] font-semibold text-muted mt-1">{say}</p>
 
-      <div className="grid grid-cols-3 gap-2.5 mt-6">
-        <Stat delay={0.15} color={pass ? 'ok' : 'warn'} icon={<Target size={18} strokeWidth={2.8} />} value={`${accShown}%`} label="точность" />
-        <Stat delay={0.3} color="gold" icon={<Cevap size={20} />} value={`+${shown}`} label={`${portion}/${goal} сегодня`} />
-        <Stat delay={0.45} color="accent" icon={<Clock size={18} strokeWidth={2.8} />} value={`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`} label="время" />
+        {/* главная награда: чевапы крупно + цель дня */}
+        <div className="mt-5 mx-auto max-w-[320px] rounded-3xl bg-gold-soft border-[1.5px] border-gold/60 px-5 pt-4 pb-4 anim-rise" style={{ animationDelay: '.15s' }}>
+          <div className="flex items-center justify-center gap-2.5">
+            <Cevap size={34} />
+            <span className="font-display text-[44px] font-black leading-none text-gold-ink tabular-nums">+{shown}</span>
+          </div>
+          <div className="mt-3 h-2.5 rounded-full bg-ink/10 overflow-hidden">
+            <div className="h-full rounded-full bg-gold transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, (Math.min(portion - xp + shown, goal) / goal) * 100)}%` }} />
+          </div>
+          <p className="text-[13px] font-bold text-gold-ink mt-1.5">{goalDone ? `Цель дня выполнена · ${portion} из ${goal}` : `Цель дня: ${portion} из ${goal}`}</p>
+        </div>
+
+        {/* награды: медальоны в ряд */}
+        {awards.length > 0 && (
+          <div className="flex justify-center gap-4 mt-5">
+            {awards.map((a, i) => (
+              <div key={a.key} className="award-stamp w-[96px] flex flex-col items-center" style={{ animationDelay: `${1.3 + i * 0.3}s` }}>
+                {a.art}
+                <p className="font-display font-extrabold text-[14px] leading-tight mt-1">{a.title}</p>
+                <p className="text-[12px] font-semibold text-muted leading-tight">{a.sub}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* техническое — мелко и спокойно */}
+        <div className="flex justify-center gap-4 mt-5 text-[14px] font-semibold text-muted">
+          <span className="inline-flex items-center gap-1.5"><Target size={16} strokeWidth={2.6} className={pass ? 'text-ok' : 'text-warn'} />{accShown}% верно</span>
+          <span className="inline-flex items-center gap-1.5"><Clock size={16} strokeWidth={2.6} />{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</span>
+        </div>
+
+        {pass && unitId && levelForExam(unitId) && <LevelUp level={levelForExam(unitId)} />}
+
+        {pass && goals?.length > 0 && (
+          <div className="text-left mt-5 bg-card rounded-2xl chunk p-4">
+            <p className="text-[16px] font-black">Что теперь получается?</p>
+            <CanDo goals={goals} lessonId={lessonId} store={store} />
+          </div>
+        )}
+
+        {pass && <ReminderNudge store={store} />}
+
+        {stats.mistakes.length > 0 && (
+          <div className="text-left mt-5 bg-card rounded-2xl chunk overflow-hidden">
+            <button type="button" onClick={() => setShowMist((v) => !v)} aria-expanded={showMist} className="w-full flex items-center gap-2 px-4 py-3 text-left">
+              <span className="flex-1 text-[15px] font-black">Над чем поработать <span className="text-muted font-bold">· {stats.mistakes.length}</span></span>
+              <ChevronDown size={19} className={cx('text-faint transition-transform', showMist && 'rotate-180')} />
+            </button>
+            {showMist && (
+              <div className="divide-y-2 divide-line/60 border-t-2 border-line/60">
+                {stats.mistakes.slice(0, 8).map((m, i) => (
+                  <div key={i} className="px-4 py-2.5 text-[15px]">
+                    <p className="text-muted font-semibold">{(() => { const pt = promptText(m.task); return pt.sr ? <Sr text={pt.t} /> : pt.t; })()}</p>
+                    <p className="font-extrabold text-ok-ink" lang="sr">{m.correct}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      <AwardGrid>
-        {perfect && <AwardCard key="perfect" tone="gold" delay={1.4} art={<MedalArt />} title="Без единой ошибки" sub={`+${XP_PERFECT} к награде`} />}
-        {stats.best >= 3 && <AwardCard key="combo" tone="flame" delay={perfect ? 1.75 : 1.4} art={<FlameArt n={stats.best} />} title={`${stats.best} подряд`} sub="лучшая серия ответов" />}
-      </AwardGrid>
 
-
-      {pass && unitId && levelForExam(unitId) && <LevelUp level={levelForExam(unitId)} />}
-
-      {pass && goals?.length > 0 && (
-        <div className="text-left mt-4 bg-card rounded-2xl chunk p-4">
-          <p className="text-[16px] font-black">Что теперь получается?</p>
-          <CanDo goals={goals} lessonId={lessonId} store={store} />
-        </div>
-      )}
-
-      {pass && <ReminderNudge store={store} />}
-
-      {stats.mistakes.length > 0 && (
-        <div className="text-left mt-4 bg-card rounded-2xl chunk divide-y-2 divide-line/60">
-          <p className="px-4 py-2.5 text-[14px] font-black">Над чем поработать</p>
-          {stats.mistakes.slice(0, 6).map((m, i) => (
-            <div key={i} className="px-4 py-2.5 text-[15px]">
-              <p className="text-muted font-semibold">{(() => { const pt = promptText(m.task); return pt.sr ? <Sr text={pt.t} /> : pt.t; })()}</p>
-              <p className="font-extrabold text-ok-ink" lang="sr">{m.correct}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-3 mt-6">
+      {/* кнопки всегда видны внизу */}
+      <div className="sticky bottom-0 -mx-4 -mb-5 px-4 pt-3 mt-5 pb-[max(12px,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur border-t-[1.5px] border-line/70 flex flex-col gap-2.5">
         {unitId && pass && nextUnit && (
-          <Button className="h-14 text-[17px]" onClick={onNextUnit}>Дальше: <UnitTitle u={nextUnit} /> <ArrowRight size={19} strokeWidth={2.8} /></Button>
+          <Button className="h-14 text-[17px]" onClick={onNextUnit}><span className="truncate">Дальше: <UnitTitle u={nextUnit} /></span> <ArrowRight size={19} strokeWidth={2.8} className="shrink-0" /></Button>
         )}
         {unitId && !pass && <Button variant="warn" className="h-14 text-[17px]" onClick={onRetry}><RotateCcw size={18} strokeWidth={2.8} /> Ещё раз</Button>}
-        <Button variant={unitId && (!pass || nextUnit) ? 'line' : 'primary'} className="h-14" onClick={onClose}>{pass && unitId && levelForExam(unitId) ? (levelForExam(unitId).id === 'A1.1' ? 'Перейти мост →' : 'В новый район →') : 'На карту'}</Button>
+        <Button variant={unitId && (!pass || nextUnit) ? 'line' : 'primary'} className={unitId && (!pass || nextUnit) ? 'h-12' : 'h-14'} onClick={onClose}>{pass && unitId && levelForExam(unitId) ? (levelForExam(unitId).id === 'A1.1' ? 'Перейти мост →' : 'В новый район →') : 'На карту'}</Button>
       </div>
     </div>
+  );
+}
+
+/** Флажок «цель дня» в том же стиле, что медаль и пламя */
+function GoalArt({ size = 68 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 86 86" aria-hidden="true">
+      <ellipse cx="43" cy="74" rx="30" ry="8" fill="#4E8A5B" />
+      <rect x="30" y="14" width="4.5" height="60" rx="2" fill="#BDB8AE" />
+      <path d="M34.5 16 H66 L58 27 L66 38 H34.5Z" fill="#C8553D" />
+      <path d="M34.5 23.5 H61" stroke="#2D6CDF" strokeWidth="5" />
+      <path d="M34.5 31 H61" stroke="#F4EFE6" strokeWidth="5" />
+      <circle cx="68" cy="58" r="11" fill="#4E8A5B" />
+      <path d="M62.5 58 l4 4 l7 -8" stroke="#fff" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

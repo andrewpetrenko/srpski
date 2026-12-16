@@ -53,31 +53,33 @@ function hiss(start, dur, gain = 0.2, freq = 3000) {
   src.connect(f).connect(g).connect(c.destination); src.start(t); src.stop(t + dur + 0.02);
 }
 
-const vibrate = (p) => { try { navigator.vibrate?.(p); } catch { /* */ } };
+import { haptic } from './haptics.js';
 
 export const sfx = {
   // верный ответ: с каждым ответом подряд — чуть выше по тону (до октавы), ощущение разгона
   correct(combo = 1) {
+    haptic.success();
     if (!enabled) return;
     const k = Math.pow(2, Math.min(Math.max(combo - 1, 0), 12) / 12);
-    tone(784 * k, 0, 0.12, { type: 'triangle' }); tone(1175 * k, 0.09, 0.22, { type: 'triangle' }); vibrate(combo >= 5 ? 30 : 20);
+    tone(784 * k, 0, 0.12, { type: 'triangle' }); tone(1175 * k, 0.09, 0.22, { type: 'triangle' });
   },
   // рубеж серии (5, 10, 15…): короткое арпеджио
   combo(n) {
+    setTimeout(() => haptic.combo(n), 180);
     if (!enabled) return;
     const base = n >= 10 ? 659 : 523;
     [1, 1.26, 1.5, 2].forEach((m, i) => tone(base * m, 0.18 + i * 0.07, 0.18, { type: 'triangle', gain: 0.09 }));
-    vibrate(n >= 10 ? [25, 50, 25, 50, 40] : [25, 50, 35]);
+    
   },
   tick() { if (!enabled) return; tone(1320, 0, 0.03, { type: 'triangle', gain: 0.035 }); },
-  wrong() { if (!enabled) return; tone(233, 0, 0.18, { type: 'sawtooth', gain: 0.05 }); tone(185, 0.12, 0.25, { type: 'sawtooth', gain: 0.05 }); vibrate([30, 40, 30]); },
+  wrong() { haptic.error(); if (!enabled) return; tone(233, 0, 0.18, { type: 'sawtooth', gain: 0.05 }); tone(185, 0.12, 0.25, { type: 'sawtooth', gain: 0.05 }); },
   tap() { if (!enabled) return; tone(520, 0, 0.05, { type: 'triangle', gain: 0.06 }); },
   match() { if (!enabled) return; tone(988, 0, 0.1, { type: 'triangle', gain: 0.08 }); },
-  honk() { if (!enabled) return; honk(0); honk(0.2); vibrate(15); },
-  boing() { if (!enabled) return; slide(260, 900, 0, 0.22, { type: 'sine', gain: 0.14 }); slide(900, 420, 0.2, 0.25, { type: 'sine', gain: 0.08 }); vibrate(12); },
+  honk() { haptic.soft(); if (!enabled) return; honk(0); honk(0.2); },
+  boing() { if (!enabled) return; slide(260, 900, 0, 0.22, { type: 'sine', gain: 0.14 }); slide(900, 420, 0.2, 0.25, { type: 'sine', gain: 0.08 }); },
   whoosh() { if (!enabled) return; slide(380, 1400, 0, 0.3, { type: 'triangle', gain: 0.07 }); slide(1400, 500, 0.45, 0.25, { type: 'triangle', gain: 0.06 }); tone(660, 0.8, 0.08, { type: 'triangle', gain: 0.08 }); },
-  sneeze() { if (!enabled) return; slide(500, 900, 0, 0.25, { type: 'sine', gain: 0.06 }); hiss(0.32, 0.22, 0.25, 2600); vibrate([0, 320, 25]); },
-  done() { if (!enabled) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, { type: 'triangle', gain: 0.1 })); vibrate([20, 60, 20]); },
+  sneeze() { if (!enabled) return; slide(500, 900, 0, 0.25, { type: 'sine', gain: 0.06 }); hiss(0.32, 0.22, 0.25, 2600); },
+  done() { haptic.celebrate(); if (!enabled) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, { type: 'triangle', gain: 0.1 })); },
 };
 
 /** Конфетти на canvas поверх экрана */

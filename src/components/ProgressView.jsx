@@ -115,6 +115,12 @@ export default function ProgressView({ startPlacement, store, course, lessons, R
             <span className={cx('block w-6 h-6 rounded-full bg-white shadow transition-transform', st.sound && 'translate-x-6')} />
           </button>
         </div>
+        <div className="flex items-center justify-between">
+          <p className="font-bold text-[15.5px]">Вибрация</p>
+          <button role="switch" aria-checked={st.haptics !== false} aria-label="Вибрация" onClick={() => store.setHaptics(st.haptics === false)} className={cx('w-14 h-8 rounded-full p-1 transition-colors', st.haptics !== false ? 'bg-ok' : 'bg-ink/15')}>
+            <span className={cx('block w-6 h-6 rounded-full bg-white shadow transition-transform', st.haptics !== false && 'translate-x-6')} />
+          </button>
+        </div>
       </Card>
 
       <div className="flex justify-center items-center gap-5 mt-6">

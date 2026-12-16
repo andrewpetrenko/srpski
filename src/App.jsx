@@ -11,6 +11,7 @@ import Tour from './components/Tour.jsx';
 import { useDark } from './lib/theme.js';
 import { AchIcon } from './components/Achievements.jsx';
 import { setSound } from './lib/fx.js';
+import { setHaptics, installTapHaptics } from './lib/haptics.js';
 import { earned, ACHIEVEMENTS } from './lib/game.js';
 import { dayKey, streak } from './lib/srs.js';
 import Mascot from './components/Mascot.jsx';
@@ -187,6 +188,8 @@ export default function App() {
   }, [pushOn, todayAnswers > 0, st.push?.hour, st.push?.auto, (st.sessTimes || []).length, session === null]); // eslint-disable-line
 
   useEffect(() => { setSound(st.sound); }, [st.sound]);
+  useEffect(() => { setHaptics(st.haptics); }, [st.haptics]);
+  useEffect(() => { installTapHaptics(); }, []);
   const dark = useDark(st.theme);
 
   // достижения: новые — во всплывающее уведомление
