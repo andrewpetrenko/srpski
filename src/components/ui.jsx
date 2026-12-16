@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { Volume2, X, ChevronRight } from 'lucide-react';
 import { toLatin, latinOf } from '../lib/translit.js';
+import { haptic } from '../lib/haptics.js';
 import { speak } from '../lib/speech.js';
 
 export const ScriptCtx = createContext({ script: 'cyr' });
@@ -68,9 +69,13 @@ const BTN = {
   line: 'btn3d bg-card text-ink border-2 border-line [--sh:rgb(var(--line))] hover:bg-paper',
 };
 
-export function Button({ children, variant = 'primary', className, ...p }) {
+// Лёгкая вибрация — только на основные (цветные) кнопки: «Проверить», «Дальше», «Начать»…
+const MAIN = new Set(['primary', 'ok', 'warn', 'gold']);
+
+export function Button({ children, variant = 'primary', className, onPointerDown, ...p }) {
+  const down = (e) => { if (MAIN.has(variant) && !p.disabled) haptic.tap(); onPointerDown?.(e); };
   return (
-    <button type="button" className={cx('inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 font-display text-[17px] font-extrabold tracking-[.005em] select-none', BTN[variant], className)} {...p}>
+    <button type="button" onPointerDown={down} className={cx('inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 font-display text-[17px] font-extrabold tracking-[.005em] select-none', BTN[variant], className)} {...p}>
       {children}
     </button>
   );

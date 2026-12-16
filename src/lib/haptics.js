@@ -10,7 +10,7 @@ const web = (p) => { try { navigator.vibrate?.(p); } catch { /* нет подд�
 const nat = (fn) => { try { fn().catch(() => {}); } catch { /* */ } };
 
 export const haptic = {
-  /** лёгкий щелчок на любое нажатие кнопки */
+  /** лёгкий щелчок на основные кнопки (Button с цветной заливкой) */
   tap() { if (!on) return; isNative() ? nat(() => Haptics.impact({ style: ImpactStyle.Light })) : web(8); },
   /** выбор варианта / переключатель */
   select() { if (!on) return; isNative() ? nat(() => Haptics.selectionChanged()) : web(6); },
@@ -29,14 +29,3 @@ export const haptic = {
   /** короткий «тук» для мелочей (тик счётчика, гусь) */
   soft() { if (!on) return; isNative() ? nat(() => Haptics.impact({ style: ImpactStyle.Light })) : web(5); },
 };
-
-/** Щелчок на нажатие любой кнопки в приложении — один обработчик на весь документ */
-export function installTapHaptics() {
-  let last = 0;
-  document.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest?.('button, [role="button"], [role="switch"], a[href], label');
-    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
-    const now = Date.now(); if (now - last < 60) return; last = now;
-    haptic.tap();
-  }, { passive: true, capture: true });
-}
