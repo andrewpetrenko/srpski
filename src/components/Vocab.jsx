@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, RotateCcw, Check, X } from 'lucide-react';
-import { Sr, SpeakBtn, Segmented, Card, Button, cx, Rich } from './ui.jsx';
+import { Sr, SpeakBtn, Segmented, Card, Button, cx, Rich, AccWord } from './ui.jsx';
 
 export default function Vocab({ lesson, store }) {
   const [mode, setMode] = useState('list');
@@ -9,7 +9,7 @@ export default function Vocab({ lesson, store }) {
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
           <p className="text-muted text-[15px] font-bold">{lesson.vocab.filter((w) => w.id).length} слов и выражений</p>
-          <p className="text-faint text-[13px] font-bold">Знак ́ над гласной — ударный слог</p>
+          <p className="text-faint text-[13px] font-bold">Подчёркнута ударная гласная</p>
         </div>
         <Segmented value={mode} onChange={setMode} options={[{ value: 'list', label: 'Список' }, { value: 'cards', label: 'Карточки' }]} />
       </div>
@@ -47,7 +47,7 @@ function WordList({ lesson }) {
                     className="flex items-center gap-2 pl-4 pr-2 py-3 cursor-pointer hover:bg-ink/[.015]"
                   >
                     <div className="flex-1 min-w-0 sm:flex sm:items-baseline sm:gap-4">
-                      <Sr text={w.acc || w.sr} className="block sm:w-[46%] text-[17px] font-extrabold" />
+                      <AccWord text={w.acc || w.sr} className="block sm:w-[46%] text-[17px] font-extrabold" />
                       <span className="block text-muted text-[15px]">{w.ru}</span>
                     </div>
                     <SpeakBtn text={w.sr} />
@@ -117,10 +117,10 @@ function Flashcards({ lesson, store }) {
             onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), setFlipped(!flipped))}
             className="min-h-[240px] flex flex-col items-center justify-center text-center px-6 py-8 cursor-pointer select-none"
           >
-            {dir === 'sr' ? <Sr text={w.acc || w.sr} className="text-[28px] font-black leading-tight" /> : <span className="text-[24px] font-medium leading-snug">{w.ru}</span>}
+            {dir === 'sr' ? <AccWord text={w.acc || w.sr} className="text-[28px] font-black leading-tight" /> : <span className="text-[24px] font-medium leading-snug">{w.ru}</span>}
             {flipped ? (
               <div className="mt-5 pt-5 border-t border-line w-full">
-                {dir === 'sr' ? <p className="text-[20px] text-ink">{w.ru}</p> : <Sr text={w.acc || w.sr} className="text-[24px] font-black" />}
+                {dir === 'sr' ? <p className="text-[20px] text-ink">{w.ru}</p> : <AccWord text={w.acc || w.sr} className="text-[24px] font-black" />}
                 {w.ex && <p className="mt-3 text-[14px] text-muted"><Sr text={w.ex.sr} /> — {w.ex.ru}</p>}
               </div>
             ) : (

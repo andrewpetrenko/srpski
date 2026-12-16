@@ -5,7 +5,7 @@ import { X, Volume2, Check, ArrowRight, RotateCcw, Sparkles, Eye, AlertCircle, C
 import Mascot, { MascotSays } from './Mascot.jsx';
 import { sfx, confetti } from '../lib/fx.js';
 import { XP_CORRECT, XP_FINISH, XP_PERFECT } from '../lib/game.js';
-import { Sr, Rich, SpeakBtn, Button, LetterPad, cx, useScript, letter } from './ui.jsx';
+import { Sr, Rich, SpeakBtn, Button, LetterPad, cx, useScript, letter, AccWord } from './ui.jsx';
 import { GrammarCard } from './Grammar.jsx';
 import { DialogLines } from './Dialog.jsx';
 import { StoryReader } from './Story.jsx';
@@ -303,23 +303,6 @@ function Context({ task, next, setAction }) {
 }
 
 // ---------- знакомство ----------
-
-/** Слово с ударением: ударная гласная подчёркнута цветом вместо знака ́ */
-function AccWord({ text }) {
-  const lat = useScript() === 'lat';
-  const conv = (t) => (lat ? toLatin(t) : t);
-  const out = []; let buf = '';
-  const chars = [...text];
-  chars.forEach((c, i) => {
-    if (c === '\u0301') return;
-    if (chars[i + 1] === '\u0301') {
-      if (buf) out.push(conv(buf)); buf = '';
-      out.push(<span key={i} className="text-accent underline decoration-[3px] underline-offset-[6px]">{conv(c)}</span>);
-    } else buf += c;
-  });
-  if (buf) out.push(conv(buf));
-  return <span lang="sr">{out}</span>;
-}
 
 const ACC_HINT = 'srpski-acc-hint';
 
