@@ -20,6 +20,7 @@ import { plural, UnitTitle } from './Home.jsx';
 import { canListen } from '../lib/listen.js';
 import { ReportLink, ReportSheet } from './Report.jsx';
 import { ReminderNudge } from './Reminders.jsx';
+import { AwardGrid, AwardCard, MedalArt, FlameArt } from './Awards.jsx';
 import { useSpeechCheck, SpeechPanel } from './SpeechCheck.jsx';
 
 const GRADED = new Set(['choice', 'tiles', 'type']);
@@ -1140,12 +1141,10 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
         <Stat delay={0.3} color="gold" icon={<Cevap size={20} />} value={`+${shown}`} label={`${portion}/${goal} сегодня`} />
         <Stat delay={0.45} color="accent" icon={<Clock size={18} strokeWidth={2.8} />} value={`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`} label="время" />
       </div>
-      {(perfect || stats.best >= 3) && (
-        <div className="flex flex-wrap justify-center gap-2 mt-3">
-          {perfect && <span className="anim-rise shine inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gold text-white font-extrabold text-[14.5px]" style={{ animationDelay: '1.4s' }}><Sparkles size={16} strokeWidth={2.6} />Без единой ошибки · +{XP_PERFECT}</span>}
-          {stats.best >= 3 && <span className="anim-rise inline-flex" style={{ animationDelay: '1.6s' }}><ComboBadge n={stats.best} /><span className="sr-only"> — лучшая серия</span></span>}
-        </div>
-      )}
+      <AwardGrid>
+        {perfect && <AwardCard key="perfect" tone="gold" delay={1.4} art={<MedalArt />} title="Без единой ошибки" sub={`+${XP_PERFECT} к награде`} />}
+        {stats.best >= 3 && <AwardCard key="combo" tone="flame" delay={perfect ? 1.75 : 1.4} art={<FlameArt n={stats.best} />} title={`${stats.best} подряд`} sub="лучшая серия ответов" />}
+      </AwardGrid>
 
 
       {pass && unitId && levelForExam(unitId) && <LevelUp level={levelForExam(unitId)} />}

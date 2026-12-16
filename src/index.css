@@ -124,7 +124,14 @@ input, textarea { font-family: 'Golos Text', system-ui, sans-serif; }
 .anim-flicker { animation: flicker 1s ease-in-out infinite; transform-origin: 50% 100%; }
 .anim-rise { animation: rise .45s cubic-bezier(.2,.9,.3,1.2) both; }
 .shine { background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.65) 50%, transparent 65%); background-size: 200% 100%; animation: shine 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .anim-jelly, .anim-floatup, .anim-flicker, .anim-rise, .shine { animation: none; } }
+/* награды на экране итогов: появляются «печатью», искры мерцают, медаль один раз сверкает */
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.35) rotate(-6deg) } 60% { opacity: 1; transform: scale(.95) rotate(1deg) } 100% { opacity: 1; transform: none } }
+.award-stamp { animation: stamp .5s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes spark { 0%, 100% { opacity: .2; transform: scale(.6) } 50% { opacity: 1; transform: scale(1.2) } }
+.award-spark { transform-box: fill-box; transform-origin: center; animation: spark 1.6s ease-in-out infinite; }
+@keyframes medal { 0%, 70%, 100% { transform: rotate(0) } 80% { transform: rotate(-8deg) } 90% { transform: rotate(6deg) } }
+.award-shine { transform-origin: 50% 40%; animation: medal 3.2s ease-in-out 2s infinite; }
+@media (prefers-reduced-motion: reduce) { .anim-jelly, .anim-floatup, .anim-flicker, .anim-rise, .shine, .award-stamp, .award-spark, .award-shine { animation: none; } }
 .anim-float { animation: floaty 2.4s ease-in-out infinite; }
 .anim-pulse { animation: pulse-ring 1.6s ease-out infinite; }
 .anim-wiggle { animation: wiggle .5s ease-in-out; }
