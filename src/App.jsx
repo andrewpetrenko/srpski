@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backupDue } from './components/Backup.jsx';
 import { flushReports } from './lib/report.js';
+import FeedPage, { unreadToday } from './components/Feed.jsx';
 import { ReportLink, ReportSheet } from './components/Report.jsx';
 import { pingPush, snapshot, reminderHour } from './lib/push.js';
 import { isNative } from './lib/native.js';
 import { nativeSchedule } from './lib/localNotify.js';
-import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon } from 'lucide-react';
+import { Map as MapIcon, RotateCcw, NotebookPen, UserRound, ArrowLeft, Sun, Moon, Newspaper } from 'lucide-react';
 import Place from './components/Place.jsx';
 import Tour from './components/Tour.jsx';
 import { useDark } from './lib/theme.js';
@@ -60,6 +61,7 @@ const BUILT_IN = [lesson0, lesson1, lesson2, lesson3, lesson4, lesson5, lesson6,
 
 const TABS = [
   { id: 'learn', label: 'Карта', Icon: MapIcon },
+  { id: 'feed', label: 'Лента', Icon: Newspaper },
   { id: 'words', label: 'Слова', Icon: NotebookPen },
   { id: 'progress', label: 'Профиль', Icon: UserRound },
 ];
@@ -163,6 +165,7 @@ export default function App() {
   }, []); // eslint-disable-line
 
   const due = dueKeys(st);
+  const feedUnread = unreadToday(st);
 
   // для текстов уведомлений: слово из повторения («помнишь, как будет «рынок»?») и текущий урок
   const pushExtra = () => {
@@ -279,6 +282,7 @@ export default function App() {
                   activeTab === t.id ? 'bg-night text-night-ink border-transparent' : 'text-muted hover:text-ink border-transparent')}>
                   <t.Icon size={16} />{t.label}
                   {t.id === 'words' && due.length > 0 && <Badge n={due.length} />}
+                  {t.id === 'feed' && feedUnread > 0 && <Dot className="top-1.5 right-1 !bg-accent" label="Новые посты" />}
                   {t.id === 'progress' && backupDue(st) && <Dot />}
                 </button>
               ))}
@@ -292,6 +296,7 @@ export default function App() {
               startUnit={startUnit} startReview={startReview} dueCount={due.length}
               openPlace={(id) => go(`place-${id}`)} nb={nb} goProfile={() => go('progress')} />
           )}
+          {route.tab === 'feed' && <FeedPage store={store} lessons={lessons} />}
           {route.tab === 'words' && <NotebookPage review={<ReviewHub bare startGame={() => setGame('runner')} store={store} lessons={lessons} startReview={startReview} startWeak={startWeak} />} store={store} nb={nb} go={go} startMine={startMine} lessons={openLessons} lockedCount={lessons.length - openLessons.length} startLessonWords={startLessonWords} />}
           {route.tab === 'progress' && <ProgressView store={store} course={course} lessons={lessons} ResetButton={ResetButton} openProfile={() => setModal('profile')} startUnit={startUnit} catalog={catalog.filter((c) => !lessons.some((l) => l.number === c.number))} openModal={setModal} startPlacement={startPlacementAuto} />}
           {route.tab === 'ref' && refLesson && <Reference lesson={refLesson} part={route.part} store={store} go={go} />}
@@ -301,10 +306,10 @@ export default function App() {
 
         {/* нижняя навигация на телефоне */}
         <nav className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-paper border-t-[1.5px] border-line pb-[env(safe-area-inset-bottom)]">
-          <div className="grid grid-cols-3">
+          <div className="grid grid-cols-4">
             {TABS.map((t) => (
               <button key={t.id} onClick={() => go(t.id)} className={cx('relative h-16 flex flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold', activeTab === t.id ? 'text-ink' : 'text-faint')}>
-                <span className={cx('relative w-14 h-8 rounded-xl flex items-center justify-center', activeTab === t.id && 'bg-night text-night-ink')}><t.Icon size={22} strokeWidth={activeTab === t.id ? 2.8 : 2.2} />{t.id === 'words' && due.length > 0 && <Badge n={due.length} className="-top-1.5 -right-3" />}{t.id === 'progress' && backupDue(st) && <Dot className="top-0.5 right-3" />}</span>
+                <span className={cx('relative w-14 h-8 rounded-xl flex items-center justify-center', activeTab === t.id && 'bg-night text-night-ink')}><t.Icon size={22} strokeWidth={activeTab === t.id ? 2.8 : 2.2} />{t.id === 'words' && due.length > 0 && <Badge n={due.length} className="-top-1.5 -right-3" />}{t.id === 'progress' && backupDue(st) && <Dot className="top-0.5 right-3" />}{t.id === 'feed' && feedUnread > 0 && activeTab !== 'feed' && <Dot className="top-0.5 right-3 !bg-accent" label="Новые посты" />}</span>
                 {t.label}
               </button>
             ))}
@@ -361,7 +366,7 @@ export default function App() {
   );
 }
 
-const Dot = ({ className = 'top-1.5 right-1' }) => <span className={cx('absolute w-2.5 h-2.5 rounded-full bg-err ring-2 ring-paper', className)} aria-label="Пора сохранить копию" />;
+const Dot = ({ className = 'top-1.5 right-1', label = 'Пора сохранить копию' }) => <span className={cx('absolute w-2.5 h-2.5 rounded-full bg-err ring-2 ring-paper', className)} aria-label={label} />;
 
 function Badge({ n, className }) {
   return <span className={cx('absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-err text-white text-[11px] leading-[18px] text-center tabular-nums font-semibold', className)}>{n > 99 ? '99+' : n}</span>;

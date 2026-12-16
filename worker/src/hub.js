@@ -1,6 +1,7 @@
 // Одно хранилище на всё приложение: ключи VAPID и подписки на напоминания.
 import { makeVapid, sendPush } from './push.js';
 import { kindFor, pickText } from '../../src/lib/notifyTexts.js';
+import { livePosts } from './live.js';
 
 const SUBJECT = 'https://andrewpetrenko.github.io/srpski/';
 
@@ -44,6 +45,15 @@ export class Hub {
     const ok = (d = {}) => Response.json({ ok: true, ...d });
 
     if (url.pathname === '/vapid') return ok({ key: (await this.vapid()).pub });
+    if (url.pathname === '/feed/live') {
+      const day = localNow('Europe/Belgrade').day;
+      let c = await this.state.storage.get('live');
+      if (!c || c.day !== day || !c.posts.length) {
+        const posts = await livePosts(day);
+        if (posts.length) { c = { day, posts }; await this.state.storage.put('live', c); } else c = c?.day === day ? c : { day, posts: [] };
+      }
+      return ok({ day: c.day, posts: c.posts });
+    }
 
     const ep = String(body.endpoint || '').slice(0, 1000);
     if (!/^https:\/\//.test(ep)) return Response.json({ ok: false, error: 'endpoint' }, { status: 400 });

@@ -46,5 +46,6 @@ jobs:
           echo "WORKER_URL=$URL"
           sleep 20
           curl -sS "$URL/vapid" -H "Origin: https://andrewpetrenko.github.io"; echo
+          curl -sS "$URL/feed/live" -H "Origin: https://andrewpetrenko.github.io" | head -c 600; echo
           curl -sS -X POST "$URL/report" -H 'Content-Type: application/json' -H 'Origin: https://andrewpetrenko.github.io' \
             -d '{"kind":"test","comment":"Сервер опубликован, сообщения об ошибках будут приходить сюда.","ctx":{"where":"GitHub Actions","version":"worker"}}'

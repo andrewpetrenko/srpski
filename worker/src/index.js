@@ -53,7 +53,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, app: 'srpski-gule' }, 200, origin);
     // напоминания: всё хранится в одном Durable Object
-    if (url.pathname === '/vapid' || url.pathname.startsWith('/push/')) {
+    if (url.pathname === '/vapid' || url.pathname.startsWith('/push/') || url.pathname.startsWith('/feed/')) {
       if (origin && !ORIGINS.includes(origin)) return json({ ok: false, error: 'origin' }, 403, origin);
       const hub = env.HUB.get(env.HUB.idFromName('main'));
       const res = await hub.fetch(req);

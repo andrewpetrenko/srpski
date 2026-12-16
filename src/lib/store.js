@@ -73,6 +73,24 @@ export function useStore() {
     setScript: (script) => update((s) => { s.script = script; return s; }),
     setGoal: (goal) => update((s) => { s.goal = goal; return s; }),
     setSound: (v) => update((s) => { s.sound = v; return s; }),
+    // лента: ответ на вопрос поста = пост прочитан; засчитывается в цель дня и серию
+    feedAnswer: (id, ok) => update((s) => {
+      s.feed = { answered: {}, saved: {}, ...s.feed };
+      if (id in s.feed.answered) return s;
+      s.feed.answered = { ...s.feed.answered, [id]: ok };
+      const d = dayKey();
+      const a = { answers: 0, correct: 0, sessions: 0, xp: 0, ...s.activity[d] };
+      a.answers += 1; if (ok) a.correct += 1; a.xp += ok ? 2 : 1;
+      s.activity[d] = a;
+      return s;
+    }),
+    feedSave: (id) => update((s) => {
+      s.feed = { answered: {}, saved: {}, ...s.feed };
+      const saved = { ...s.feed.saved };
+      if (saved[id]) delete saved[id]; else saved[id] = dayKey();
+      s.feed.saved = saved;
+      return s;
+    }),
     setHaptics: (v) => update((s) => { s.haptics = v; return s; }),
     setVoiceCheck: (v) => update((s) => { s.voiceCheck = v; return s; }),
     markBackup: () => update((s) => { s.backupAt = Date.now(); s.backupSnooze = 0; return s; }),

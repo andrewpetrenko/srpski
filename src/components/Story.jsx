@@ -66,13 +66,13 @@ export function StoryReader({ story, lessons, store }) {
   );
 }
 
-function WordPop({ word, store, ru, onClose }) {
+export function WordPop({ word, store, ru, onClose }) {
   const mine = store?.state.myWords || [];
   const srText = word.text.toLowerCase();
   const already = mine.some((w) => w.sr.toLowerCase() === srText || w.sr.toLowerCase() === (word.sr || '').toLowerCase());
   const [added, setAdded] = useState(false);
   const add = () => {
-    store.addWords([{ id: newId(), sr: word.base ? word.sr : srText, ru: word.ru || '', tag: 'other', note: word.base ? '' : 'из истории' }]);
+    store.addWords([{ id: newId(), sr: word.base ? word.sr : srText, ru: word.ru || '', tag: 'other', note: word.base ? '' : (word.from || 'из истории') }]);
     setAdded(true);
   };
   return (
