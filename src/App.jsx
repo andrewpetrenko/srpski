@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backupDue } from './components/Backup.jsx';
 import { flushReports } from './lib/report.js';
+import { ReportLink, ReportSheet } from './components/Report.jsx';
 import { pingPush, snapshot, reminderHour } from './lib/push.js';
 import { isNative } from './lib/native.js';
 import { nativeSchedule } from './lib/localNotify.js';
@@ -265,7 +266,7 @@ export default function App() {
   return (
     <ScriptCtx.Provider value={{ script: st.script }}>
       <div className="min-h-screen pb-24 sm:pb-12">
-        {route.tab !== 'place' && <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
+        {route.tab !== 'place' && route.tab !== 'ref' && <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur border-b-[1.5px] border-line/80">
           <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-2.5 min-[380px]:gap-4">
             <button onClick={() => go('learn')} className="flex items-center gap-1.5 text-[18px] sm:text-[20px] font-black tracking-tight whitespace-nowrap" aria-label="На главную">
               <Mascot size={34} className="-my-1" /><span className="font-display text-[17px] font-extrabold"><Sr text="Српски с Гуле" /></span>
@@ -368,19 +369,22 @@ function Reference({ lesson, part, store, go }) {
   const hasDialogs = lesson.dialogs?.length > 0;
   const opts = [{ value: 'vocab', label: 'Слова' }, ...(hasDialogs ? [{ value: 'dialog', label: 'Диалоги' }] : []), { value: 'grammar', label: 'Грамматика' }];
   const cur = part === 'dialog' && !hasDialogs ? 'vocab' : part;
+  const [report, setReport] = useState(false);
   return (
     <div className="max-w-[520px] mx-auto">
-      <div className="flex items-center gap-3 mb-4">
-        <button onClick={() => go(`place-${lesson.id}`)} aria-label="Назад к уроку" className="w-11 h-11 rounded-2xl border-[1.5px] border-line bg-card flex items-center justify-center shrink-0"><ArrowLeft size={20} strokeWidth={2.4} /></button>
-        <div className="min-w-0">
-          <h1 className="font-display text-[22px] font-extrabold leading-tight truncate">{PLACE_RU[lesson.number] || <Sr text={lesson.title} />}</h1>
-          {PLACE_RU[lesson.number] && <p className="text-[14px] font-semibold text-muted leading-tight"><Sr text={lesson.title} /></p>}
+      <div className="flex items-start gap-3 mb-4">
+        <button onClick={() => go(`place-${lesson.id}`)} aria-label="Назад к уроку" className="w-11 h-11 -ml-1 rounded-2xl flex items-center justify-center shrink-0 text-ink active:bg-ink/[.06]"><ArrowLeft size={24} strokeWidth={2.4} /></button>
+        <div className="min-w-0 pt-0.5">
+          <h1 className="font-display text-[24px] font-extrabold leading-tight">Справочник урока</h1>
+          <p className="text-[14px] font-semibold text-muted leading-snug truncate">{PLACE_RU[lesson.number] || <Sr text={lesson.title} />}{PLACE_RU[lesson.number] && <> · <Sr text={lesson.title} /></>}</p>
         </div>
       </div>
       <Segmented value={cur} onChange={(p) => go(`ref-${lesson.id}-${p}`)} className="w-full [&_button]:flex-1 mb-5" options={opts} />
       {cur === 'vocab' && <Vocab lesson={lesson} store={store} />}
       {cur === 'dialog' && <Dialog lesson={lesson} />}
       {cur === 'grammar' && <Grammar lesson={lesson} />}
+      <div className="flex justify-center mt-6"><ReportLink onClick={() => setReport(true)} /></div>
+      {report && <ReportSheet ctx={{ where: `урок ${lesson.id} · справочник · ${opts.find((o) => o.value === cur)?.label}` }} store={store} onClose={() => setReport(false)} />}
     </div>
   );
 }

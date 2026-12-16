@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, ChevronRight, RotateCcw, BookOpen, MessagesSquare, Puzzle, Library, Flag } from 'lucide-react';
 import { Sr, cx, Sheet, Row } from './ui.jsx';
-import { ReportSheet } from './Report.jsx';
 import { UNIT_ICON, plural, UnitTitle } from './Home.jsx';
 import { UNIT_META } from '../lib/course.js';
 import { LEVELS } from '../lib/levels.js';
@@ -33,8 +32,6 @@ export default function Place({ lesson, course, store, startUnit, go }) {
   const examReady = exam && !cur && !isDone(exam);
 
   const left = steps.filter((u) => !isDone(u)).reduce((a, u) => a + (UNIT_META[u.type]?.min || 5), 0);
-  const [refOpen, setRefOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <div className="max-w-[520px] mx-auto">
@@ -57,7 +54,7 @@ export default function Place({ lesson, course, store, startUnit, go }) {
         <div className="h-2 rounded-full bg-ink/[.07] overflow-hidden"><div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(pct * 100, 2)}%` }} /></div>
       </div>
 
-      <button type="button" onClick={() => setRefOpen(true)} className="w-full flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-card px-3 py-2.5 text-left active:bg-ink/[.03]">
+      <button type="button" onClick={() => go(`ref-${lesson.id}-vocab`)} className="w-full flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-card px-3 py-2.5 text-left active:bg-ink/[.03]">
         <span className="w-9 h-9 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center shrink-0"><Library size={18} strokeWidth={2.3} /></span>
         <span className="flex-1 min-w-0">
           <span className="block text-[15px] font-bold leading-tight">Справочник урока</span>
@@ -65,17 +62,6 @@ export default function Place({ lesson, course, store, startUnit, go }) {
         </span>
         <ChevronRight size={18} className="text-faint shrink-0" />
       </button>
-      {refOpen && (
-        <Sheet title="Справочник урока" onClose={() => setRefOpen(false)}>
-          <div className="divide-y-[1.5px] divide-line/70 -mx-1">
-            <Row icon={<BookOpen size={19} />} title="Слова" value={`${lesson.vocab.filter((w) => w.id).length}`} onClick={() => go(`ref-${lesson.id}-vocab`)} />
-            {lesson.dialogs?.length > 0 && <Row icon={<MessagesSquare size={19} />} title="Диалоги" value={`${lesson.dialogs.length}`} onClick={() => go(`ref-${lesson.id}-dialog`)} />}
-            <Row icon={<Puzzle size={19} />} title="Грамматика" onClick={() => go(`ref-${lesson.id}-grammar`)} />
-            <Row icon={<Flag size={19} />} title="Сообщить об ошибке" onClick={() => { setRefOpen(false); setReportOpen(true); }} />
-          </div>
-        </Sheet>
-      )}
-      {reportOpen && <ReportSheet ctx={{ where: `урок ${lesson.id} · ${PLACE_RU[lesson.number] || lesson.title}` }} store={store} onClose={() => setReportOpen(false)} />}
 
       <section aria-label="Шаги места" className="relative mt-4 flex flex-col gap-1.5">
         <div className="absolute left-[13px] top-4 bottom-6 w-[3px]" style={{ background: 'repeating-linear-gradient(rgb(var(--line2)) 0 6px, transparent 6px 12px)' }} aria-hidden />
