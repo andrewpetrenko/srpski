@@ -35,7 +35,7 @@ const mmdd = (d) => d.slice(5);
 const shiftDay = (day, k) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + k); return dayKey(t.getTime()); };
 const human = (day, today) => {
   const diff = feedDay(today) - feedDay(day);
-  if (diff === 1) return 'Вчера';
+  if (diff === 1) return 'вчера';
   return new Date(`${day}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
@@ -59,11 +59,25 @@ export default function FeedPage({ store, lessons }) {
   const today = dayKey();
   const live = useLive();
   const dict = useMemo(() => buildDict(lessons || []), [lessons]);
-  const [past, setPast] = useState(2); // сколько прошлых дней показать
-  const todayPosts = postsOf(today, live);
   const ans = store.state.feed?.answered || {};
-  const done = todayPosts.filter((p) => p.id in ans).length;
+  // Порядок фиксируем при открытии вкладки: только что прочитанный пост не «улетает» из-под пальца,
+  // а при следующем открытии уходит вниз в свёрнутом виде.
+  const [readAtOpen] = useState(() => new Set(Object.keys(ans)));
+  const [days, setDays] = useState(7);
+  const [moreMissed, setMoreMissed] = useState(false);
+
+  const todayPosts = postsOf(today, live);
   const startN = feedDay(today);
+  const pastDays = Array.from({ length: Math.min(days, startN) }, (_, i) => shiftDay(today, -(i + 1)));
+  const pastPosts = pastDays.flatMap((d) => postsOf(d).map((p) => ({ p, day: d })));
+  const seen = new Set();
+  const uniq = (list) => list.filter(({ p }) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+  const all = uniq([...todayPosts.map((p) => ({ p, day: today })), ...pastPosts]);
+
+  const fresh = all.filter(({ p, day }) => day === today && !readAtOpen.has(p.id));
+  const missed = all.filter(({ p, day }) => day !== today && !readAtOpen.has(p.id));
+  const read = all.filter(({ p }) => readAtOpen.has(p.id));
+  const done = todayPosts.filter((p) => p.id in ans).length;
 
   return (
     <div className="max-w-[560px] mx-auto">
@@ -76,25 +90,56 @@ export default function FeedPage({ store, lessons }) {
         <p className="text-[13px] font-bold text-muted shrink-0">{done === todayPosts.length ? 'Всё прочитано 🎉' : `${done} из ${todayPosts.length} сегодня`}</p>
       </div>
 
-      <div className="space-y-4">
-        {todayPosts.map((p) => <PostCard key={p.id} post={p} store={store} dict={dict} />)}
-      </div>
+      {fresh.length > 0 ? (
+        <div className="space-y-4">{fresh.map(({ p }) => <PostCard key={p.id} post={p} store={store} dict={dict} />)}</div>
+      ) : (
+        <div className="flex flex-col items-center text-center py-5 rounded-3xl bg-card chunk">
+          <Mascot mood="yay" size={64} />
+          <p className="font-display text-[17px] font-extrabold mt-1">На сегодня всё прочитано</p>
+          <p className="text-[13.5px] font-semibold text-muted">Новые посты — завтра утром</p>
+        </div>
+      )}
 
-      <div className="flex flex-col items-center text-center py-6">
-        <Mascot mood={done === todayPosts.length ? 'yay' : 'sleep'} size={64} />
-        <p className="text-[14px] font-bold text-muted mt-1">Новые посты — завтра утром</p>
-      </div>
-
-      {Array.from({ length: Math.min(past, startN) }, (_, i) => shiftDay(today, -(i + 1))).map((day) => (
-        <section key={day} className="mb-4">
-          <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1">{human(day, today)}</h2>
-          <div className="space-y-4">{postsOf(day).map((p) => <PostCard key={`${day}-${p.id}`} post={p} store={store} dict={dict} />)}</div>
+      {missed.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1">Пропущенное · {missed.length}</h2>
+          <div className="space-y-4">{(moreMissed ? missed : missed.slice(0, 3)).map(({ p, day }) => <PostCard key={p.id} post={p} store={store} dict={dict} when={human(day, today)} />)}</div>
+          {!moreMissed && missed.length > 3 && (
+            <div className="flex justify-center mt-3"><button type="button" onClick={() => setMoreMissed(true)} className="h-11 px-4 rounded-xl border-[1.5px] border-line bg-card font-bold text-[14px] inline-flex items-center gap-1.5"><ChevronDown size={17} /> Ещё {missed.length - 3}</button></div>
+          )}
         </section>
-      ))}
-      {past < startN && (
-        <div className="flex justify-center pb-4"><button type="button" onClick={() => setPast((n) => n + 3)} className="h-11 px-4 rounded-xl border-[1.5px] border-line bg-card font-bold text-[14px] inline-flex items-center gap-1.5"><ChevronDown size={17} /> Показать раньше</button></div>
+      )}
+
+      {read.length > 0 && (
+        <section className="mt-6 mb-4">
+          <h2 className="text-[13px] font-black uppercase tracking-[.08em] text-muted mb-2 px-1">Прочитано · {read.length}</h2>
+          <div className="bg-card rounded-2xl chunk divide-y-[1.5px] divide-line/60 overflow-hidden">
+            {read.map(({ p, day }) => <ReadRow key={p.id} post={p} store={store} dict={dict} when={day === today ? 'сегодня' : human(day, today)} />)}
+          </div>
+          {days < startN && (
+            <div className="flex justify-center mt-3"><button type="button" onClick={() => setDays((n) => n + 7)} className="h-11 px-4 rounded-xl border-[1.5px] border-line bg-card font-bold text-[14px] inline-flex items-center gap-1.5"><ChevronDown size={17} /> Показать раньше</button></div>
+          )}
+        </section>
       )}
     </div>
+  );
+}
+
+/** Прочитанный пост — одна строка; по нажатию раскрывается целиком */
+function ReadRow({ post, store, dict, when }) {
+  const [open, setOpen] = useState(false);
+  const kind = KINDS[post.kind] || KINDS.zivot;
+  if (open) return <div className="p-2"><PostCard post={post} store={store} dict={dict} when={when} onCollapse={() => setOpen(false)} /></div>;
+  return (
+    <button type="button" onClick={() => setOpen(true)} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left active:bg-ink/[.03]">
+      <span className="w-8 h-8 rounded-full flex items-center justify-center text-[16px] shrink-0" style={{ background: `${kind.color}26` }} aria-hidden="true">{kind.emoji}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-bold text-[15px] leading-tight truncate"><Sr text={post.title} hl={false} /></span>
+        <span className="block text-[12.5px] font-semibold text-muted leading-tight">{kind.ru} · {post.level} · {when}</span>
+      </span>
+      <Check size={17} strokeWidth={3} className="text-ok shrink-0" />
+      <ChevronDown size={17} className="text-faint shrink-0" />
+    </button>
   );
 }
 
@@ -104,7 +149,7 @@ function shuffled(options, seed) {
   return options.map((o, i) => ({ o, i, k: (h = (h * 1103515245 + 12345) >>> 0) })).sort((a, b) => a.k - b.k);
 }
 
-function PostCard({ post, store, dict }) {
+function PostCard({ post, store, dict, when, onCollapse }) {
   const kind = KINDS[post.kind] || KINDS.zivot;
   const gloss = useMemo(() => ({ ...FEED_GLOSS, ...post.gloss }), [post]);
   const segs = useMemo(() => post.lines.map((l) => storySegments(l.sr, gloss, dict)), [post, gloss, dict]);
@@ -146,8 +191,9 @@ function PostCard({ post, store, dict }) {
         <span className="w-10 h-10 rounded-full flex items-center justify-center text-[20px] shrink-0" style={{ background: `${kind.color}26` }} aria-hidden="true">{kind.emoji}</span>
         <div className="flex-1 min-w-0">
           <p className="font-bold text-[14.5px] leading-tight">Гуле <span className="text-muted font-semibold">· {kind.ru}</span></p>
-          <p className="text-[12.5px] text-muted font-semibold leading-tight">уровень {post.level}{answered !== undefined && <span className="text-ok-ink"> · прочитано ✓</span>}</p>
+          <p className="text-[12.5px] text-muted font-semibold leading-tight">уровень {post.level}{when && ` · ${when}`}{answered !== undefined && <span className="text-ok-ink"> · прочитано ✓</span>}</p>
         </div>
+        {onCollapse && <button type="button" onClick={onCollapse} aria-label="Свернуть" className="w-10 h-10 rounded-full flex items-center justify-center text-faint"><ChevronDown size={20} className="rotate-180" /></button>}
         <button type="button" onClick={() => store.feedSave(post.id)} aria-pressed={saved} aria-label={saved ? 'Убрать из сохранённых' : 'Сохранить'} className={cx('w-10 h-10 rounded-full flex items-center justify-center', saved ? 'text-gold' : 'text-faint')}>
           <Bookmark size={20} strokeWidth={2.4} fill={saved ? 'currentColor' : 'none'} />
         </button>
