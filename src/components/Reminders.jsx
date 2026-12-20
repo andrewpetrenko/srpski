@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bell, BellOff } from 'lucide-react';
 import { Button, cx } from './ui.jsx';
 import Mascot from './Mascot.jsx';
 import { pushSupported, pushPermission, enablePush, disablePush, testPush, snapshot, isIOS, isStandalone, habit, reminderHour, hh, hm } from '../lib/push.js';
 import { dueKeys } from '../lib/course.js';
 import { isNative } from '../lib/native.js';
-import { nativeEnable, nativeCancel, nativeSchedule, nativeTest } from '../lib/localNotify.js';
+import { nativeEnable, nativeCancel, nativeSchedule, nativeTest, nativePermission } from '../lib/localNotify.js';
 
 const HOURS = [7, 8, 9, 12, 13, 17, 18, 19, 20, 21, 22];
 
@@ -32,6 +32,23 @@ export function ReminderSettings({ store }) {
 
   const auto = p.auto !== false;
   const hb = habit(store.state);
+  // напоминания включены, но система их не пускает (новый телефон, копия из браузера, запрет в настройках)
+  const [perm, setPerm] = useState('granted');
+  useEffect(() => {
+    if (!p.on) return;
+    if (isNative()) nativePermission().then(setPerm); else setPerm(pushSupported() ? Notification.permission : 'denied');
+  }, [p.on, busy]);
+  const DENIED = isNative()
+    ? 'Android не разрешает приложению уведомления. Открой Настройки → Приложения → Српски с Гуле → Уведомления и включи их.'
+    : HINT.denied;
+  const test = async () => {
+    setBusy(true); setMsg('');
+    const snap = snapshot(store.state, dueKeys(store.state).length);
+    const r = isNative() ? await nativeTest(snap) : await testPush(reminderHour(store.state), snap);
+    if (r === 'ok' && isNative()) await nativeSchedule(reminderHour(store.state), snap); // заодно пересобираем расписание
+    setBusy(false);
+    setMsg(r === 'ok' ? 'Отправили — уведомление придёт через пару секунд.' : r === 'denied' ? DENIED : `Не получилось отправить (${r.replace(/^error: /, '')}). Напиши автору — разберёмся.`);
+  };
   const turnOn = async (patch = {}) => {
     setBusy(true); setMsg('');
     const next = { ...store.state, push: { ...p, ...patch } };
@@ -41,7 +58,7 @@ export function ReminderSettings({ store }) {
     else r = await enablePush(reminderHour(next), snap);
     setBusy(false);
     if (r === 'ok') store.setPush({ on: true, asked: true, hour, ...patch });
-    else setMsg(r === 'denied' ? HINT.denied : 'Не получилось подключиться. Проверь интернет и попробуй ещё раз.');
+    else setMsg(r === 'denied' ? (isNative() ? 'Android не разрешает приложению уведомления. Открой Настройки → Приложения → Српски с Гуле → Уведомления и включи их.' : HINT.denied) : 'Не получилось подключиться. Проверь интернет и попробуй ещё раз.');
   };
   const turnOff = async () => { setBusy(true); if (isNative()) await nativeCancel(); else await disablePush(); store.setPush({ on: false }); setBusy(false); };
 
@@ -73,8 +90,14 @@ export function ReminderSettings({ store }) {
               : auto && hb ? `Гуле напоминает около ${hh(hb.hour)} — обычно ты занимаешься в ${hm(hb.typical)}. `
               : auto ? `Пока занятий мало — напоминаем в ${hh(hour)}. Через несколько занятий подстроимся под твоё время. `
               : 'Раз в день, только если ты ещё не занимался. '}
-            {p.on && <button type="button" className="underline" onClick={async () => setMsg((await (isNative() ? nativeTest(snapshot(store.state, dueKeys(store.state).length)) : testPush())) ? 'Отправили — уведомление придёт через пару секунд.' : 'Не получилось отправить.')}>Проверить</button>}
+            {p.on && <button type="button" disabled={busy} className="underline" onClick={test}>Проверить</button>}
           </p>
+          {p.on && perm !== 'granted' && !msg && (
+            <div className="mt-2 rounded-xl bg-warn-soft text-warn-ink px-3 py-2.5 text-[13.5px] font-semibold leading-snug">
+              Уведомления сейчас не приходят: нет разрешения.
+              <button type="button" disabled={busy} onClick={() => turnOn()} className="block mt-1.5 font-extrabold underline">Разрешить уведомления</button>
+            </div>
+          )}
           {msg && <p className="text-[13px] font-semibold text-muted mt-1">{msg}</p>}
         </>
       )}

@@ -40,16 +40,20 @@ export async function nativeSchedule(hour, snap) {
     const kind = kindFor({ away, streak: away === 1 ? snap.streak : 0, due: snap.due });
     const m = pickText(kind, { ...snap, streak: snap.streak }, last);
     last = m.id;
-    list.push({ id: BASE_ID + list.length, title: m.title, body: m.body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_gule', iconColor: '#2D6CDF' });
+    list.push({ id: BASE_ID + list.length, title: m.title, body: m.body, schedule: { at, allowWhileIdle: true }, isExactNotification: false, smallIcon: 'ic_stat_gule', iconColor: '#2D6CDF' });
   }
+  // точные будильники не нужны: на Android 12+ они требуют отдельного разрешения и открывают системный экран
   try { if (list.length) await LocalNotifications.schedule({ notifications: list }); } catch { /* без разрешения или ошибка системы */ }
 }
 
+/** Проверка: при необходимости спрашиваем разрешение, шлём уведомление сразу. → 'ok' | 'denied' | 'error: …' */
 export async function nativeTest(snap) {
-  if ((await nativePermission()) !== 'granted') return false;
+  let perm = await nativePermission();
+  if (perm !== 'granted') perm = (await nativeEnable()) === 'ok' ? 'granted' : 'denied';
+  if (perm !== 'granted') return 'denied';
   const m = pickText(kindFor({ away: 1, streak: snap.streak, due: snap.due }), snap, '');
   try {
-    await LocalNotifications.schedule({ notifications: [{ id: BASE_ID + 99, title: m.title, body: m.body, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, smallIcon: 'ic_stat_gule', iconColor: '#2D6CDF' }] });
-    return true;
-  } catch { return false; }
+    await LocalNotifications.schedule({ notifications: [{ id: BASE_ID + 99, title: m.title, body: m.body, isExactNotification: false, smallIcon: 'ic_stat_gule', iconColor: '#2D6CDF' }] });
+    return 'ok';
+  } catch (e) { return `error: ${e?.message || e}`; }
 }

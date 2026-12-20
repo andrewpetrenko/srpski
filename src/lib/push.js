@@ -83,6 +83,25 @@ export async function pingPush(hour, snap) {
   } catch { /* нет сети — обновим в следующий раз */ }
 }
 
-export async function testPush() {
-  try { const sub = await subscription(false); if (!sub) return false; const r = await post('/push/test', { endpoint: sub.endpoint }); return r.ok; } catch { return false; }
+/** Проверка: если разрешения или подписки нет (новый телефон, восстановленная копия) — подключаемся заново. → 'ok' | 'denied' | 'error: …' */
+export async function testPush(hour, snap) {
+  if (!pushSupported()) return 'error: браузер не поддерживает уведомления';
+  try {
+    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'denied';
+    let sub = await subscription(false);
+    if (!sub) { const r = await enablePush(hour, snap); if (r !== 'ok') return r === 'denied' ? 'denied' : 'error: не удалось подписаться'; sub = await subscription(false); }
+    let r = await post('/push/test', { endpoint: sub.endpoint });
+    if (r.status === 404) { await post('/push/subscribe', { endpoint: sub.endpoint, hour, tz: TZ(), ...snap }); r = await post('/push/test', { endpoint: sub.endpoint }); }
+    if (!r.ok) return `error: сервер ответил ${r.status}`;
+    const j = await r.json().catch(() => ({}));
+    // подписка протухла (браузер её сбросил) — подписываемся заново и пробуем ещё раз
+    if (j.status === 404 || j.status === 410) {
+      await sub.unsubscribe().catch(() => {});
+      const e = await enablePush(hour, snap); if (e !== 'ok') return 'error: не удалось переподписаться';
+      const s2 = await subscription(false); r = await post('/push/test', { endpoint: s2.endpoint });
+      return r.ok ? 'ok' : `error: сервер ответил ${r.status}`;
+    }
+    if (j.status && j.status >= 400) return `error: пуш-сервис ответил ${j.status}`;
+    return 'ok';
+  } catch (e) { return `error: ${e?.message || 'нет сети'}`; }
 }
