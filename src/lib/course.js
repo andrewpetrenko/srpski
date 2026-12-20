@@ -132,6 +132,14 @@ export function buildUnits(lesson, allLessons = []) {
     if (j < 0) j = req;
     S[j].dialogs.push(d.id);
   });
+  // когда слово впервые встречается в пути: в словах шага или в диалоге шага (что раньше)
+  const first = new Map();
+  const mark = (text, j) => tokensOf(text).forEach((k) => { for (const x of [k, '~' + tokStem(k)]) if (!first.has(x) || first.get(x) > j) first.set(x, j); });
+  S.forEach((u, j) => {
+    u.words.forEach((id) => { const w = lesson.vocab.find((x) => x.id === id); mark(w.sr, j); if (w.ex) mark(w.ex.sr, j); });
+    u.dialogs.forEach((id) => mark(lesson.dialogs.find((d) => d.id === id).lines.map((x) => x.sr || '').join(' '), j));
+  });
+  const introIdx = (text) => tokensOf(text).reduce((m, k) => Math.max(m, first.get(k) ?? first.get('~' + tokStem(k)) ?? -1), -1);
   // грамматика: из раздела 2–4 задания, кусочками по 2 на соседние шаги; правило — в первом кусочке
   const G = lesson.practice.filter((p) => p.kind === 'fill' || p.kind === 'transform' || p.kind === 'error');
   const gload = (u) => u.grammar.reduce((a, g) => a + g.items.length, 0);
@@ -145,7 +153,7 @@ export function buildUnits(lesson, allLessons = []) {
     let from = Math.min(last, Math.max(S.length > 1 ? 1 : 0, Math.floor((si * S.length) / Math.max(1, G.length))));
     let placed = 0;
     slices.forEach((sl) => {
-      const req = Math.min(last, Math.max(from, need(sl.map((it) => `${it.sr || ''} ${(it.answers || []).join(' ')}`).join(' '), 0.75)));
+      const req = Math.min(last, Math.max(from, introIdx(sl.map((it) => `${it.sr || ''} ${(it.answers || []).join(' ')}`).join(' '))));
       // первый шаг от req, где есть место и ещё нет этого раздела; если мест нет — кусочек уйдёт в проверку места
       let j = -1;
       for (let k = req; k <= last; k++) if (gload(S[k]) + sl.length <= cap(S[k]) && !S[k].grammar.some((g) => g.sectionId === sec.id)) { j = k; break; }
@@ -156,9 +164,18 @@ export function buildUnits(lesson, allLessons = []) {
       from = Math.min(last, j + 1);
     });
   });
+  // правило раздела — в самом раннем шаге, где он встречается
+  for (const sec of G) {
+    const at = S.flatMap((u) => u.grammar.filter((g) => g.sectionId === sec.id));
+    at.forEach((g, k) => { g.first = k === 0; });
+  }
   // латиница: по одному заданию в последние шаги
   const latItems = lesson.practice.filter((p) => p.kind === 'latin' || p.kind === 'cyrillic').flatMap((p) => p.items.slice(0, 2).map((it) => ({ sectionId: p.id, id: it.id })));
-  latItems.forEach((x, k) => { const j = Math.max(0, last - (latItems.length - 1 - k) % S.length); S[j].latin.push(x); });
+  latItems.forEach((x, k) => {
+    const sec = lesson.practice.find((p) => p.id === x.sectionId); const it = sec.items.find((y) => y.id === x.id);
+    const j = Math.min(last, Math.max(introIdx(`${it.sr || ''} ${(it.answers || []).join(' ')}`), last - (latItems.length - 1 - k) % S.length));
+    S[j].latin.push(x);
+  });
 
   const out = [...S];
   const story = storyOf(lesson.id);
