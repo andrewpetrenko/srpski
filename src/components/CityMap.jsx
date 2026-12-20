@@ -45,6 +45,27 @@ const smooth = (pts) => pts.map((p, i) => {
   return `C${a.x} ${m} ${p.x} ${m} ${p.x} ${p.y}`;
 }).join(' ');
 
+// Отрезок улицы между двумя точками — та же кривая, что в smooth(): точка на доле пути f (по длине)
+const bez = (a, p, t) => {
+  const m = (a.y + p.y) / 2; const u = 1 - t;
+  return { x: u * u * u * a.x + 3 * u * u * t * a.x + 3 * u * t * t * p.x + t * t * t * p.x, y: u * u * u * a.y + 3 * u * u * t * m + 3 * u * t * t * m + t * t * t * p.y };
+};
+function along(a, p, f) {
+  const N = 48; const pts = []; let len = 0; let prev = a; const acc = [0];
+  for (let i = 1; i <= N; i++) { const q = bez(a, p, i / N); len += Math.hypot(q.x - prev.x, q.y - prev.y); acc.push(len); pts.push(q); prev = q; }
+  const want = f * len; let i = acc.findIndex((x) => x >= want); if (i <= 0) return { t: 0, ...a };
+  const t = (i - 1 + (want - acc[i - 1]) / Math.max(1e-6, acc[i] - acc[i - 1])) / N;
+  return { t, ...bez(a, p, t) };
+}
+// Часть отрезка до t (де Кастельжо) — как путь SVG
+function partial(a, p, t) {
+  const m = (a.y + p.y) / 2;
+  const P = [a, { x: a.x, y: m }, { x: p.x, y: m }, p];
+  const L = (q, r) => ({ x: q.x + (r.x - q.x) * t, y: q.y + (r.y - q.y) * t });
+  const q0 = L(P[0], P[1]), q1 = L(P[1], P[2]), r0 = L(q0, q1), e = bez(a, p, t);
+  return `M${a.x} ${a.y} C${q0.x} ${q0.y} ${r0.x} ${r0.y} ${e.x} ${e.y}`;
+}
+
 export default function CityMap({ course, st, curLi, districts, restNames, onPlace, onGate, api, onCurVisible }) {
   const wrap = useRef(null);
   const curEl = useRef(null);
@@ -88,6 +109,18 @@ export default function CityMap({ course, st, curLi, districts, restNames, onPla
   const lastVisible = L.segs.findIndex((s) => s.di > curLi);
   const sketchFrom = lastVisible < 0 ? road.length : road.findIndex((p) => p.n && p.n.di > curLi && p.n.kind === 'place');
   road.push({ x: W / 2, y: Y(L.capU) + 40 });
+  // текущее место: линия доходит до него не сразу, а по шагам — точки на улице перед ним
+  const nowRi = road.findIndex((q) => q.n && q.n.kind === 'place' && q.n.p.state === 'now');
+  const nowP = nowRi > 0 ? road[nowRi].n.p : null;
+  const steps = nowP && nowP.total > 1 ? nowP.total : 0;
+  let front = null; let dots = []; let partD = null;
+  if (steps) {
+    const a = road[nowRi - 1], b = road[nowRi];
+    const f = nowP.done / steps;
+    dots = Array.from({ length: steps - 1 }, (_, i) => ({ ...along(a, b, (i + 1) / steps), on: i + 1 <= nowP.done }));
+    if (f > 0) { const q = along(a, b, f); front = q; partD = partial(a, b, q.t); }
+    if (reached >= nowRi) reached = nowRi - 1;
+  }
   const solid = road.slice(0, reached + 1);
   const visible = road.slice(0, sketchFrom < 0 ? road.length : sketchFrom);
   const pencil = road.slice(Math.max(0, (sketchFrom < 0 ? road.length : sketchFrom) - 1));
@@ -124,6 +157,8 @@ export default function CityMap({ course, st, curLi, districts, restNames, onPla
           {pencil.length > 1 && <path d={smooth(pencil)} fill="none" stroke="rgb(var(--faint))" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" opacity=".8" />}
           {visible.length > 1 && <path d={smooth(visible)} fill="none" stroke="rgb(var(--faint))" strokeWidth="4" strokeDasharray="2 10" strokeLinecap="round" />}
           {solid.length > 1 && <path d={smooth(solid)} fill="none" stroke="#2D6CDF" strokeWidth="6" strokeLinecap="round" />}
+          {partD && <path d={partD} fill="none" stroke="#2D6CDF" strokeWidth="6" strokeLinecap="round" />}
+          {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.on ? 5.5 : 4.5} fill={d.on ? '#2D6CDF' : 'rgb(var(--card))'} stroke={d.on ? 'rgb(var(--card))' : '#2D6CDF'} strokeOpacity={d.on ? 1 : 0.55} strokeWidth={d.on ? 2 : 2.5} />)}
         </svg>
 
         {/* названия районов */}
@@ -217,7 +252,7 @@ export default function CityMap({ course, st, curLi, districts, restNames, onPla
                   <span className="w-[38px] h-[38px] rounded-full bg-map border-[2.5px] border-dashed border-line2 text-faint flex items-center justify-center"><Lock size={15} strokeWidth={2.8} /></span>
                 )}
               </button>
-              {isNow && <span className="absolute pointer-events-none" style={{ left: L_ ? n.x - 92 : n.x + 52, top: y - 80 }}><Mascot size={40} mood={new Date().getHours() < 6 ? 'sleep' : 'happy'} /></span>}
+              {isNow && !front && <span className="absolute pointer-events-none" style={{ left: L_ ? n.x - 92 : n.x + 52, top: y - 80 }}><Mascot size={40} mood={new Date().getHours() < 6 ? 'sleep' : 'happy'} /></span>}
               <button type="button" tabIndex={-1} aria-hidden="true" disabled={!clickable} onClick={go}
                 className={cx('absolute flex flex-col rounded-xl px-2.5 py-1.5 max-w-[168px]', L_ ? 'text-left items-start' : 'text-right items-end',
                   sk ? 'border-[1.5px] border-dashed border-line2 bg-transparent' : 'bg-card/95 border-[1.5px] border-line shadow-sm')}
@@ -228,6 +263,8 @@ export default function CityMap({ course, st, curLi, districts, restNames, onPla
             </div>
           );
         })}
+
+        {front && <span className="absolute pointer-events-none transition-all duration-700" style={{ left: front.x - 20, top: front.y - 44 }} aria-hidden="true"><Mascot size={40} mood={new Date().getHours() < 6 ? 'sleep' : 'happy'} /></span>}
 
         {/* дальние районы — под облаком */}
         {restNames.length > 0 && (

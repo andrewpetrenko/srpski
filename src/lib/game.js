@@ -57,7 +57,7 @@ export function earned(st, course) {
     streak7: s >= 7,
     words25: words >= 25,
     words100: words >= 100,
-    latin: course.flat.some((u) => u.type === 'latin' && st.units[u.id]?.done),
+    latin: course.flat.some((u) => (u.type === 'latin' || u.latin?.length) && st.units[u.id]?.done),
     review: (st.stats?.reviews || 0) >= 1,
     lesson1: lessonDone(1),
     lesson2: lessonDone(2),

@@ -19,7 +19,7 @@ import Mascot from './components/Mascot.jsx';
 import ProfileModal from './components/Profile.jsx';
 import { useStore } from './lib/store.js';
 import { voiceStatus } from './lib/speech.js';
-import { buildUnits, wordSplit, buildSession, taskForKey, withIntros, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
+import { buildUnits, wordSplit, stepSplit, buildSession, taskForKey, withIntros, dueKeys, weakKeys, shuffle, keyWord, buildPlacement } from './lib/course.js';
 import { LEVELS } from './lib/levels.js';
 import { canListen } from './lib/listen.js';
 import { WelcomeSheet, PlacementResult } from './components/Placement.jsx';
@@ -133,6 +133,19 @@ export default function App() {
     store.migrateUnits('split6', ids);
   }, []); // eslint-disable-line
 
+  // уроки стали короткими смешанными шагами: шаг засчитан, если все его слова были пройдены в старых шагах «Слова»
+  useEffect(() => {
+    if (st.steps2) return;
+    const ids = [];
+    for (const l of lessons) {
+      if (!l.dialogs?.length) continue;
+      const all = !!(st.units[`${l.id}:final`]?.done || st.units[`${l.id}:check`]?.done);
+      const doneWords = new Set(wordSplit(l).flat().filter((p) => st.units[p.id]?.done).flatMap((p) => p.words.map((w) => w.id)));
+      for (const s of stepSplit(l)) if (all || s.words.every((w) => doneWords.has(w.id))) ids.push(s.id);
+    }
+    store.migrateUnits('steps2', ids);
+  }, []); // eslint-disable-line
+
   // сообщения об ошибках, отправленные без сети
   useEffect(() => { flushReports(); const on = () => flushReports(); window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, []);
 
@@ -207,13 +220,13 @@ export default function App() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3800); return () => clearTimeout(t); }, [toast]);
 
   const [pendingUnit, setPendingUnit] = useState(null);
-  const startUnit = useCallback((unit, stOverride) => {
+  const startUnit = useCallback((unit, stOverride, extra = {}) => {
     const s0 = stOverride || st;
     if (unit.type === 'about' && !s0.profile) { setPendingUnit(unit); setModal('profile'); return; }
     const lesson = lessons.find((l) => l.id === unit.lessonId);
     const tasks = buildSession(unit, lesson, s0, { voice: hasVoice(s0), lessons, mic: canListen() && s0.voiceCheck !== false });
     const i = course.flat.findIndex((u) => u.id === unit.id);
-    setSession({ id: Date.now(), unit, title: <UnitTitle u={unit} />, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' ? lesson.goals : null });
+    setSession({ id: Date.now(), unit, title: <UnitTitle u={unit} />, tasks, nextUnit: course.flat[i + 1] || null, goals: unit.type === 'final' || unit.type === 'check' ? lesson.goals : null, skip: extra.skip ? lesson.id : null });
   }, [lessons, st, course]);
   useEffect(() => { // профиль заполнен — запускаем отложенное занятие «О себе»
     if (pendingUnit && st.profile && modal !== 'profile') { const u = pendingUnit; setPendingUnit(null); startUnit(u); }
@@ -329,7 +342,12 @@ export default function App() {
           lessonId={session.unit?.lessonId}
           store={store}
           onClose={() => setSession(null)}
-          onFinished={session.placement !== undefined ? onPlacementDone : undefined}
+          onFinished={session.placement !== undefined ? onPlacementDone : session.skip ? (acc) => {
+            // «Знаю это»: проверка места сдана — засчитываем все шаги места
+            if (acc < 0.8) return;
+            const l = course.lessons.find((x) => x.lesson.id === session.skip);
+            if (l) store.markDone(l.units.filter((u) => u.type !== 'check' || u.id === session.unit.id).map((u) => u.id));
+          } : undefined}
           onRetry={() => startUnit(session.unit)}
           onNextUnit={() => startUnit(session.nextUnit)}
         />

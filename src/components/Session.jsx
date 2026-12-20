@@ -60,6 +60,10 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
   const start = useRef(Date.now());
 
   const task = queue[idx];
+  // счётчик — только вопросы (карточки слов, правила и чтение диалога не считаем)
+  const isQ = (t) => t && (GRADED.has(t.type) || ['match', 'voiceReply', 'shadow'].includes(t.type));
+  const qTotal = queue.filter(isQ).length;
+  const qNow = Math.max(1, queue.slice(0, idx + 1).filter(isQ).length);
   const vbox = useViewportBox();
   const firstAttemptTotal = useMemo(() => tasks.filter((t) => GRADED.has(t.type)).length, [tasks]);
 
@@ -180,7 +184,7 @@ export default function Session({ title, tasks, unitId, store, onClose, nextUnit
             <div className="absolute w-4 h-4 rounded-full bg-accent border-[3px] border-paper transition-all duration-500" style={{ left: `calc(${Math.max(progress * 100, 3)}% - 8px)` }} />
             <div className="absolute -right-0.5 w-3.5 h-3.5 rounded-[4px] rotate-45 bg-night" />
           </div>
-          {!finished && <span className="text-[12.5px] font-bold text-muted tabular-nums min-w-[34px] text-right">{Math.min(idx + 1, queue.length)}/{queue.length}</span>}
+          {!finished && qTotal > 0 && <span className="text-[12.5px] font-bold text-muted tabular-nums min-w-[34px] text-right" aria-label={`Вопрос ${qNow} из ${qTotal}`}>{qNow}/{qTotal}</span>}
           {!finished && combo >= 3 && <ComboBadge key={combo} n={combo} small />}
           {!finished && task?.retry && combo < 3 && <span className="text-[12px] font-extrabold text-warn-ink bg-warn-soft rounded-full px-2.5 py-1 whitespace-nowrap">ещё попытка</span>}
         </div>

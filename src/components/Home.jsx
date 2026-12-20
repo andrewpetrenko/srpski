@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { MapPin, UserRound, ShieldCheck, BookOpen, MessagesSquare, Puzzle, Type, Trophy, Check, RotateCcw, Flame, Plus, BookOpenText } from 'lucide-react';
+import { MapPin, UserRound, ShieldCheck, BookOpen, MessagesSquare, Puzzle, Type, Trophy, Check, Footprints, RotateCcw, Flame, Plus, BookOpenText } from 'lucide-react';
 import { Sr, Rich, Button, SpeakBtn, cx, Sheet } from './ui.jsx';
 import { MISSIONS } from '../data/life.js';
 import { sfx, confetti } from '../lib/fx.js';
@@ -24,11 +24,11 @@ const SR_TITLES = {
 
 /** Название шага: русский текст как есть, сербские части — в текущем письме */
 export function UnitTitle({ u }) {
-  const t = SR_TITLES[u.title] || (u.titleSr ? `{${u.title}}` : u.title);
+  const t = (SR_TITLES[u.title] || (u.titleSr ? `{${u.title}}` : u.title)) + (u.type === 'step' && u.part > 1 ? `, часть ${u.part}` : '');
   return <>{t.split(/(\{[^}]+\})/).map((p, i) => (p.startsWith('{') ? <Sr key={i} text={p.slice(1, -1)} hl={false} /> : p))}</>;
 }
 
-export const UNIT_ICON = { words: BookOpen, dialog: MessagesSquare, grammar: Puzzle, latin: Type, final: Trophy, about: UserRound, check: ShieldCheck, story: BookOpenText };
+export const UNIT_ICON = { step: Footprints, words: BookOpen, dialog: MessagesSquare, grammar: Puzzle, latin: Type, final: Trophy, about: UserRound, check: ShieldCheck, story: BookOpenText };
 
 export const THEMES = [
   { main: '#C8553D', dark: '#9E3F2B', soft: null },

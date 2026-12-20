@@ -27,14 +27,15 @@ export const keyItem = (l, it) => `i:${l.id}:${it.id}`;
 export const keyLine = (l, d, i) => `d:${l.id}:${d.id}:${i}`;
 
 export const UNIT_META = {
+  step: { label: 'Шаг', min: 3 },
   words: { label: 'Слова', min: 5 },
   dialog: { label: 'Диалог', min: 6 },
   grammar: { label: 'Грамматика', min: 6 },
   latin: { label: 'Латиница', min: 4 },
-  final: { label: 'Итоговый тренажёр', min: 8 },
+  final: { label: 'Проверка места', min: 4 },
   about: { label: 'О себе', min: 5 },
-  story: { label: 'История', min: 4 },
-  check: { label: 'Контрольная точка', min: 8 },
+  story: { label: 'История', min: 3 },
+  check: { label: 'Контрольная точка', min: 5 },
 };
 
 // ---------- путь урока ----------
@@ -73,17 +74,115 @@ function wordStepIndex(lesson, W) {
       if (!at.has(st)) at.set(st, j);
     }
   }));
-  return (text) => {
-    let max = -1;
+  // q < 1 — индекс шага, к которому введена доля q слов текста (для диалогов: незнакомые реплики переведены)
+  return (text, q = 1) => {
+    const js = [];
     for (const k of tokensOf(text)) {
       const j = at.get(k) ?? at.get('~' + tokStem(k));
-      if (j !== undefined && j > max) max = j;
+      if (j !== undefined) js.push(j);
     }
-    return max;
+    if (!js.length) return -1;
+    js.sort((x, y) => x - y);
+    return js[Math.min(js.length - 1, Math.ceil(q * js.length) - 1)];
   };
 }
 
+export const STEP_WORDS = 8;
+
+/** Слова урока по коротким шагам: части групп по ≤6 слов, соседние маленькие части склеиваются до 8 */
+export function stepSplit(lesson) {
+  const out = [];
+  let cur = null;
+  for (const p of wordSplit(lesson).flat()) {
+    if (cur && cur.words.length + p.words.length <= STEP_WORDS) {
+      cur.words.push(...p.words);
+      if (!cur.titles.includes(p.title)) cur.titles.push(p.title);
+    } else { cur = { titles: [p.title], words: [...p.words] }; out.push(cur); }
+  }
+  const seenT = {};
+  return out.map((x, i) => {
+    const t = x.titles[0];
+    seenT[t] = (seenT[t] || 0) + 1;
+    return { id: `${lesson.id}:s${i}`, title: t, part: seenT[t], titles: x.titles, words: x.words };
+  }).map((x, _, arr) => ({ ...x, part: arr.filter((y) => y.title === x.title).length > 1 ? x.part : 0 }));
+}
+
+/** Сколько заданий грамматики из раздела идёт в путь (остальные — в проверку места и повторение) */
+const gramTake = (n) => Math.min(n, 4);
+
+/**
+ * Путь урока — короткие смешанные шаги: в каждом 5–7 новых слов, и к ним кусочек диалога,
+ * пара заданий на грамматику и повтор пройденного. Диалог и грамматика ставятся не раньше шага,
+ * где введены их слова. В конце — история, «О себе» и проверка места (или контрольная).
+ */
 export function buildUnits(lesson, allLessons = []) {
+  if (!lesson.dialogs?.length) return buildUnitsClassic(lesson, allLessons);
+  const S = stepSplit(lesson).map((x) => ({
+    id: x.id, type: 'step', lessonId: lesson.id, title: x.title, part: x.part, words: x.words.map((w) => w.id),
+    dialogs: [], grammar: [], latin: [],
+  }));
+  const need = wordStepIndex(lesson, S);
+  const last = S.length - 1;
+  // диалоги: равномерно по шагам, но не раньше своих слов; по одному на шаг, если получается
+  lesson.dialogs.forEach((d, i) => {
+    const natural = Math.min(last, Math.floor(((i + 1) * S.length) / (lesson.dialogs.length + 1)));
+    const req = Math.min(last, Math.max(natural, need(d.lines.map((x) => x.sr || '').join(' '), 0.6)));
+    let j = S.findIndex((u, k) => k >= req && !u.dialogs.length);
+    if (j < 0) for (let k = req - 1; k >= 0; k--) if (!S[k].dialogs.length) { j = k; break; }
+    if (j < 0) j = req;
+    S[j].dialogs.push(d.id);
+  });
+  // грамматика: из раздела 2–4 задания, кусочками по 2 на соседние шаги; правило — в первом кусочке
+  const G = lesson.practice.filter((p) => p.kind === 'fill' || p.kind === 'transform' || p.kind === 'error');
+  const gload = (u) => u.grammar.reduce((a, g) => a + g.items.length, 0);
+  const cap = (u) => (u.dialogs.length ? 2 : 4);
+  G.forEach((sec, si) => {
+    const n = gramTake(sec.items.length);
+    const step = sec.items.length / n;
+    const items = Array.from({ length: n }, (_, k) => sec.items[Math.floor(k * step)]);
+    const slices = [];
+    for (let k = 0; k < items.length; k += 2) slices.push(items.slice(k, k + 2));
+    let from = Math.min(last, Math.max(S.length > 1 ? 1 : 0, Math.floor((si * S.length) / Math.max(1, G.length))));
+    let placed = 0;
+    slices.forEach((sl) => {
+      const req = Math.min(last, Math.max(from, need(sl.map((it) => `${it.sr || ''} ${(it.answers || []).join(' ')}`).join(' '), 0.75)));
+      // первый шаг от req, где есть место и ещё нет этого раздела; если мест нет — кусочек уйдёт в проверку места
+      let j = -1;
+      for (let k = req; k <= last; k++) if (gload(S[k]) + sl.length <= cap(S[k]) && !S[k].grammar.some((g) => g.sectionId === sec.id)) { j = k; break; }
+      if (j < 0) for (let k = req - 1; k >= Math.max(1, from - 1) && k >= 0; k--) if (gload(S[k]) + sl.length <= cap(S[k]) && !S[k].grammar.some((g) => g.sectionId === sec.id)) { j = k; break; }
+      if (j < 0) return;
+      S[j].grammar.push({ sectionId: sec.id, items: sl.map((it) => it.id), first: placed === 0 });
+      placed++;
+      from = Math.min(last, j + 1);
+    });
+  });
+  // латиница: по одному заданию в последние шаги
+  const latItems = lesson.practice.filter((p) => p.kind === 'latin' || p.kind === 'cyrillic').flatMap((p) => p.items.slice(0, 2).map((it) => ({ sectionId: p.id, id: it.id })));
+  latItems.forEach((x, k) => { const j = Math.max(0, last - (latItems.length - 1 - k) % S.length); S[j].latin.push(x); });
+
+  const out = [...S];
+  const story = storyOf(lesson.id);
+  if (story) out.push({ id: `${lesson.id}:story`, type: 'story', lessonId: lesson.id, title: story.title, titleSr: true, sub: story.titleRu });
+  if (lesson.aboutMe) out.push({ id: `${lesson.id}:about`, type: 'about', lessonId: lesson.id, title: 'Расскажи о себе', sub: 'Фразы про твою жизнь' });
+  const ck = checkUnit(lesson, allLessons);
+  if (ck) out.push(ck);
+  else if (!lesson.noFinal) out.push({ id: `${lesson.id}:final`, type: 'final', lessonId: lesson.id, title: 'Проверка места', sub: 'Всё вперемешку, без подсказок' });
+  return out;
+}
+
+function checkUnit(lesson, allLessons) {
+  const prev = allLessons.find((l) => l.number === lesson.number - 1);
+  const lv = LEVELS.find((x) => x.to === lesson.number);
+  if (lv) {
+    const ls = allLessons.filter((l) => l.number >= lv.from && l.number <= lv.to);
+    return { id: `${lesson.id}:check`, type: 'check', exam: lv.id, lessonId: lesson.id, lessons: ls.map((l) => l.id), title: `Экзамен на ${lv.id}`, sub: `Уроки ${lv.from}–${lv.to} · нужно 80% верных` };
+  }
+  if (lesson.number % 2 === 0 && prev) return { id: `${lesson.id}:check`, type: 'check', lessonId: lesson.id, lessons: [prev.id, lesson.id], title: `Контрольная: уроки ${prev.number}–${lesson.number}`, sub: 'Без подсказок, всё вперемешку' };
+  return null;
+}
+
+/** Старая раскладка (по типам) — для урока без диалогов (азбука) */
+function buildUnitsClassic(lesson, allLessons = []) {
   const W = wordSplit(lesson).flat().map((x) => ({
     id: x.id, type: 'words', lessonId: lesson.id, title: x.title, part: x.part,
     sub: `${x.words.length} новых слов`, words: x.words.map((w) => w.id),
@@ -233,6 +332,8 @@ export function buildSession(unit, lesson, st, opts = {}) {
   const tasks = [];
   const seen = st.seen || {};
 
+  if (unit.type === 'step') return buildStep(unit, lesson, st, opts);
+
   if (unit.type === 'words') {
     const ws = unit.words.map((id) => lesson.vocab.find((w) => w.id === id)).filter(Boolean);
     // ≈12 заданий + карточки новых слов: шаг на 4–5 минут
@@ -325,9 +426,9 @@ export function buildSession(unit, lesson, st, opts = {}) {
   if (unit.type === 'final') {
     const tr = lesson.practice.filter((p) => p.kind === 'translate');
     const trItems = tr.flatMap((p) => p.items.map((it) => ({ p, it })));
-    sample(trItems, Math.min(10, trItems.length)).forEach(({ p, it }, i) => tasks.push(itemTask(lesson, p, it, i < 3 ? 'tiles' : 'type')));
+    sample(trItems, Math.min(5, trItems.length)).forEach(({ p, it }, i) => tasks.push(itemTask(lesson, p, it, i < 2 ? 'tiles' : 'type')));
     const other = lesson.practice.filter((p) => ['fill', 'transform', 'error'].includes(p.kind)).flatMap((p) => p.items.map((it) => ({ p, it })));
-    sample(other, 5).forEach(({ p, it }) => tasks.push({ ...itemTask(lesson, p, it, 'type'), instruction: p.instruction }));
+    sample(other, 4).forEach(({ p, it }) => tasks.push({ ...itemTask(lesson, p, it, 'type'), instruction: p.instruction }));
   }
 
   if (unit.type === 'about') {
@@ -346,17 +447,124 @@ export function buildSession(unit, lesson, st, opts = {}) {
     const ls = opts.lessons.filter((l) => unit.lessons.includes(l.id));
     const words = ls.flatMap((l) => l.vocab.filter((w) => w.id && w.sr.length <= 16).map((w) => ({ l, w })));
     const big = unit.exam ? 1.2 : 1; // экзамен на уровень чуть длиннее обычной контрольной
-    sample(words, Math.round(6 * big)).forEach(({ l, w }) => tasks.push(wordType(l, w)));
-    if (voice) sample(words, 3).forEach(({ l, w }) => tasks.push(wordListen(l, w)));
+    const big2 = unit.exam ? 1.3 : 1;
+    sample(words, Math.round(4 * big2)).forEach(({ l, w }) => tasks.push(wordType(l, w)));
+    if (voice) sample(words, 2).forEach(({ l, w }) => tasks.push(wordListen(l, w)));
     const gram = ls.flatMap((l) => l.practice.filter((p) => ['fill', 'transform', 'error'].includes(p.kind)).flatMap((p) => p.items.map((it) => ({ l, p, it }))));
-    sample(gram, Math.round(5 * big)).forEach(({ l, p, it }) => tasks.push({ ...itemTask(l, p, it, 'type'), instruction: p.instruction }));
+    sample(gram, Math.round(4 * big2)).forEach(({ l, p, it }) => tasks.push({ ...itemTask(l, p, it, 'type'), instruction: p.instruction }));
     const tr = ls.flatMap((l) => l.practice.filter((p) => p.kind === 'translate').flatMap((p) => p.items.map((it) => ({ l, p, it }))));
-    sample(tr, Math.round(4 * big)).forEach(({ l, p, it }) => tasks.push(itemTask(l, p, it, 'type')));
+    sample(tr, Math.round(3 * big2)).forEach(({ l, p, it }) => tasks.push(itemTask(l, p, it, 'type')));
     if (voice) sample(words.filter(({ w }) => !w.sr.includes('/')), 1).forEach(({ l, w }) => tasks.push(wordDictation(l, w)));
     return shuffle(tasks);
   }
 
   return (unit.type === 'final' || unit.type === 'check') ? withIntros(tasks.filter(Boolean), opts.lessons || [lesson], st) : tasks.filter(Boolean);
+}
+
+// ---------- короткий смешанный шаг ----------
+
+const shape = (t) => `${t.type}${t.prompt?.cloze ? 'c' : ''}${t.prompt?.audio ? 'a' : ''}`;
+
+/** Не больше двух заданий одного вида подряд: переставляем свободные задания (слова, повтор) */
+function spread(list) {
+  const a = [...list];
+  for (let i = 2; i < a.length; i++) {
+    const s0 = shape(a[i]);
+    if (!a[i].free || s0 !== shape(a[i - 1]) || s0 !== shape(a[i - 2])) continue;
+    const j = a.findIndex((x, k) => k > i && x.free && shape(x) !== s0);
+    if (j > 0) [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildStep(unit, lesson, st, opts) {
+  const { voice = false } = opts;
+  const ws = unit.words.map((id) => lesson.vocab.find((w) => w.id === id)).filter(Boolean);
+  const heavy = unit.dialogs.length > 0;
+  const head = [];
+  // 1) знакомство с новыми словами и их примеры в тексте
+  const fresh = ws.filter((w) => (st.srs?.[keyWord(lesson, w)]?.box ?? 0) < 2);
+  fresh.forEach((w) => head.push({ type: 'intro', key: keyWord(lesson, w), lessonId: lesson.id, word: w }));
+  const ctx = ws.filter((w) => w.ex);
+  if (fresh.length && ctx.length >= 2) head.push({ type: 'context', lessonId: lesson.id, words: ctx });
+  // 2) слова: сопоставление + 3–4 коротких вопроса
+  const W = [];
+  if (ws.length >= 3) head.push({ type: 'match', lessonId: lesson.id, pairs: ws.map((w) => ({ id: w.id, sr: w.sr, ru: w.ru })) });
+  const order = shuffle(ws);
+  order.slice(0, heavy ? 1 : 2).forEach((w, i) => W.push(voice && i === 1 ? wordListen(lesson, w) : wordChoice(lesson, w, 'sr')));
+  order.slice(heavy ? 1 : 2, heavy ? 2 : 3).forEach((w) => W.push(wordChoice(lesson, w, 'ru')));
+  const typable = order.filter((w) => w.sr.length <= 14);
+  if (typable.length) W.push(wordType(lesson, typable[typable.length - 1]));
+  // 3) повтор: самые «просроченные» слова и фразы из прошлых шагов
+  const mine = new Set(ws.map((w) => keyWord(lesson, w)));
+  const old = Object.entries(st.srs || {}).filter(([k]) => !mine.has(k) && !k.startsWith('w:my:') && k.split(':')[1] === lesson.id)
+    .sort((x, y) => x[1].due - y[1].due).slice(0, heavy ? 1 : 2).map(([k]) => taskForKey(k, opts.lessons || [lesson], st, opts)).filter(Boolean);
+  const free = [...W, ...old].map((t) => ({ ...t, free: true }));
+  // 4) диалог: послушать или прочитать → вопрос на понимание → пропуск → собрать реплику
+  const P = [];
+  for (const did of unit.dialogs) {
+    const d = lesson.dialogs.find((x) => x.id === did);
+    if (!d) continue;
+    const block = [];
+    (d.rules || []).slice(0, 1).forEach((r) => { const t = ruleTask(lesson, r); if (t) block.push(t); });
+    const q = (d.quiz || [])[0];
+    const quiz = q && (() => { const o = shuffle(q.options); return { type: 'choice', key: null, lessonId: lesson.id, ask: 'Ответь на вопрос', prompt: { ru: q.q }, options: o.map((x) => ({ text: x })), answer: o.indexOf(q.options[0]), hint: 'listen' }; })();
+    if (voice) { block.push({ type: 'listen', dialog: d, lessonId: lesson.id }); if (quiz) block.push(quiz); block.push({ type: 'dialog', dialog: d, lessonId: lesson.id, after: true }); }
+    else { block.push({ type: 'dialog', dialog: d, lessonId: lesson.id }); if (quiz) block.push(quiz); }
+    P.push({ block });
+    const lines = d.lines.map((l, i) => ({ ...l, i })).filter((l) => l.sr && !l.sr.includes('[['));
+    const dialogWords = lines.flatMap((l) => wordsOf(l.sr)).filter((w) => w.length >= 3);
+    const vocabSet = new Set(lesson.vocab.filter((w) => w.id).flatMap((w) => wordsOf(w.sr).map(normalize)));
+    const cl = sample(lines.filter((l) => wordsOf(l.sr).length >= 3), 1)[0];
+    if (cl) {
+      const wsl = wordsOf(cl.sr);
+      const cands = wsl.map((w, i) => ({ w, i })).filter((x) => x.w.length >= 3 && x.i > 0);
+      const pick = cands.find((x) => vocabSet.has(normalize(x.w))) || sample(cands, 1)[0];
+      if (pick) {
+        let k = -1;
+        const blanked = segments(cl.sr).map((sg) => (sg.word >= 0 && ++k === pick.i ? '___' : sg.text)).join('');
+        const o = choiceOptions(pick.w, dialogWords);
+        if (o.length >= 3) P.push({ one: { type: 'choice', key: keyLine(lesson, d, cl.i), lessonId: lesson.id, ask: 'Вставьте слово из диалога', prompt: { cloze: blanked, ru: cl.ru, speaker: cl.s }, options: o.map((x) => ({ sr: x })), answer: o.indexOf(pick.w), speak: cl.sr, forceLatin: d.forceLatin } });
+      }
+    }
+    const sh = sample(lines.filter((l) => l !== cl && (() => { const n = wordsOf(l.sr).length; return n >= 3 && n <= 7; })()), 1)[0];
+    if (sh) { const t = tilesTask(lesson, keyLine(lesson, d, sh.i), sh.ru, sh.sr, [sh.sr], dialogWords); if (t) P.push({ one: { ...t, ask: 'Соберите реплику', forceLatin: d.forceLatin } }); }
+    if (opts.mic) {
+      const pairs = d.lines.map((l, i) => ({ q: l, a: d.lines[i + 1] })).filter(({ q, a }) => a && q.s && a.s && q.s !== a.s && !q.sr.includes('[[') && !a.sr.includes('[[') && (() => { const n = wordsOf(a.sr).length; return n >= 2 && n <= 9; })());
+      sample(pairs, 1).forEach(({ q, a }) => P.push({ one: { type: 'voiceReply', lessonId: lesson.id, prompt: { sr: q.sr, ru: q.ru, s: q.s }, reply: { sr: a.sr, ru: a.ru, s: a.s }, forceLatin: d.forceLatin } }));
+    } else if (voice) {
+      const l = sample(lines.filter((x) => { const n = wordsOf(x.sr).length; return n >= 2 && n <= 8; }), 1)[0];
+      if (l) P.push({ one: { type: 'shadow', lessonId: lesson.id, sr: l.sr, ru: l.ru, forceLatin: d.forceLatin } });
+    }
+  }
+  // 5) грамматика: правило (в первом кусочке раздела) и 2 задания
+  for (const g of unit.grammar) {
+    const sec = lesson.practice.find((p) => p.id === g.sectionId);
+    if (!sec) continue;
+    const items = g.items.map((id) => sec.items.find((x) => x.id === id)).filter(Boolean);
+    const block = [];
+    if (g.first) (sec.rules || []).forEach((r) => { const t = ruleTask(lesson, r); if (t) block.push(t); });
+    items.forEach((it, i) => {
+      const mode = sec.kind === 'fill' ? (g.first ? 'choice' : 'type') : (g.first || i === 0 ? 'tiles' : 'type');
+      const t = { ...itemTask(lesson, sec, it, mode), instruction: sec.instruction };
+      if (i === 0) { block.push(t); P.push({ block }); } else P.push({ one: t });
+    });
+  }
+  for (const x of unit.latin) {
+    const sec = lesson.practice.find((p) => p.id === x.sectionId);
+    const it = sec?.items.find((y) => y.id === x.id);
+    if (it) P.push({ one: { ...itemTask(lesson, sec, it, 'type'), instruction: sec.instruction } });
+  }
+  // склейка: слова и практика по очереди, блоки (правило/диалог) не разрываем
+  const body = [];
+  let fi = 0;
+  for (let k = 0; k < P.length; k++) {
+    if (fi < free.length && (k === 0 || k % 2 === 1)) body.push(free[fi++]);
+    const e = P[k];
+    if (e.block) body.push(...e.block); else body.push(e.one);
+  }
+  while (fi < free.length) body.push(free[fi++]);
+  return withIntros([...head, ...spread(body)].filter(Boolean), opts.lessons || [lesson], st);
 }
 
 // ---------- тест на уровень ----------

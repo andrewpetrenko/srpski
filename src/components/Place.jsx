@@ -7,7 +7,7 @@ import { LEVELS } from '../lib/levels.js';
 import { placeIcon } from './MapView.jsx';
 import { PLACE_RU } from '../data/city.js';
 
-const TYPE_COLOR = { words: 'text-ok-ink', dialog: 'text-accent-ink', grammar: 'text-violet-ink', latin: 'text-gold-ink', final: 'text-gold-ink', about: 'text-accent-ink', check: 'text-ink', story: 'text-violet-ink' };
+const TYPE_COLOR = { step: 'text-ok-ink', words: 'text-ok-ink', dialog: 'text-accent-ink', grammar: 'text-violet-ink', latin: 'text-gold-ink', final: 'text-gold-ink', about: 'text-accent-ink', check: 'text-ink', story: 'text-violet-ink' };
 
 /** Экран места (= урока): линейный маршрут его шагов (юнитов) */
 export default function Place({ lesson, course, store, startUnit, go }) {
@@ -30,6 +30,8 @@ export default function Place({ lesson, course, store, startUnit, go }) {
   const Icon = placeIcon(lesson.number);
   const visibleAfter = showAll ? after : after.slice(0, 4);
   const examReady = exam && !cur && !isDone(exam);
+  // «Знаю это»: проверка места (или контрольная) сразу; сдал на 80% — все шаги засчитаны
+  const skipTo = units.find((u) => (u.type === 'final' || u.type === 'check') && !isDone(u));
 
   const left = steps.filter((u) => !isDone(u)).reduce((a, u) => a + (UNIT_META[u.type]?.min || 5), 0);
 
@@ -90,6 +92,9 @@ export default function Place({ lesson, course, store, startUnit, go }) {
               </div>
             </div>
             <button onClick={() => startUnit(cur)} className="btn3d h-12 rounded-2xl bg-accent text-white text-[15.5px] font-bold">{done.length ? 'Продолжить' : 'Начать'}</button>
+            {skipTo && cur !== skipTo && (
+              <button onClick={() => startUnit(skipTo, null, { skip: true })} className="h-9 text-[13.5px] font-bold text-accent-ink">Знаю это — сразу к проверке</button>
+            )}
           </div>
         )}
 
@@ -122,6 +127,10 @@ function mainOf(u) {
 }
 function metaOf(u) {
   const label = UNIT_META[u.type]?.label || '';
+  if (u.type === 'step') {
+    const d = u.dialogs?.length ? u.dialogs : [];
+    return <>{u.words.length} {plural(u.words.length, 'слово', 'слова', 'слов')}{d.length ? ' · диалог' : ''}{u.grammar?.length ? ' · грамматика' : ''}</>;
+  }
   if (u.type === 'words') return `${label}${u.part ? ` · часть ${u.part}` : ''} · ${u.words.length} шт.`;
   if (u.titleSr && u.sub) return <>{label} · <Sr text={u.title} hl={false} /></>;
   return label;
