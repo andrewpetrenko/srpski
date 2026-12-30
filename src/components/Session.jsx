@@ -1134,15 +1134,16 @@ function Summary({ stats, total, start, store, onClose, nextUnit, onNextUnit, on
         <p className="text-[15px] font-semibold text-muted mt-1">{say}</p>
 
         {/* главная награда: чевапы крупно + цель дня */}
-        <div className="mt-5 mx-auto max-w-[320px] rounded-3xl bg-gold-soft border-[1.5px] border-gold/60 px-5 pt-4 pb-4 anim-rise" style={{ animationDelay: '.15s' }}>
+        {/* пройдено — зелёная плашка, не пройдено — золотая */}
+        <div className={cx('mt-5 mx-auto max-w-[320px] rounded-3xl border-[1.5px] px-5 pt-4 pb-4 anim-rise', pass ? 'bg-ok-soft border-ok/60' : 'bg-gold-soft border-gold/60')} style={{ animationDelay: '.15s' }}>
           <div className="flex items-center justify-center gap-2.5">
             <Cevap size={34} />
-            <span className="font-display text-[44px] font-black leading-none text-gold-ink tabular-nums">+{shown}</span>
+            <span className={cx('font-display text-[44px] font-black leading-none tabular-nums', pass ? 'text-ok-ink' : 'text-gold-ink')}>+{shown}</span>
           </div>
           <div className="mt-3 h-2.5 rounded-full bg-ink/10 overflow-hidden">
-            <div className="h-full rounded-full bg-gold transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, (Math.min(portion - xp + shown, goal) / goal) * 100)}%` }} />
+            <div className={cx('h-full rounded-full transition-[width] duration-700 ease-out', pass ? 'bg-ok' : 'bg-gold')} style={{ width: `${Math.min(100, (Math.min(portion - xp + shown, goal) / goal) * 100)}%` }} />
           </div>
-          <p className="text-[13px] font-bold text-gold-ink mt-1.5">{goalDone ? `Цель дня выполнена · ${portion} из ${goal}` : `Цель дня: ${portion} из ${goal}`}</p>
+          <p className={cx('text-[13px] font-bold mt-1.5', pass ? 'text-ok-ink' : 'text-gold-ink')}>{goalDone ? `Цель дня выполнена · ${portion} из ${goal}` : `Цель дня: ${portion} из ${goal}`}</p>
         </div>
 
         {/* награды: медальоны в ряд */}
